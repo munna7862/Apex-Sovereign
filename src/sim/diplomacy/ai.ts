@@ -19,6 +19,7 @@ import {
   isAnnexed,
   sanctionsIndia,
 } from './relations';
+import { foreignPower } from './autonomy';
 import { activeTrade, partnerOf, signTreaty, tradeSizesFor, tradeValue } from './treaties';
 
 export type Utilities = Record<AiAction, number>;
@@ -40,7 +41,8 @@ export function scoreActions(state: GameState, id: CountryId, noise: number): Ai
   const cs = countryState(state, id);
   const relation = cs.relation / 100;
   const hostility = -relation;
-  const powerRatio = clamp(Math.log2(Math.max(content.power, 1) / indiaPower(state)), -2, 2) / 2;
+  const powerRatio =
+    clamp(Math.log2(Math.max(foreignPower(state.diplomacy, content), 1) / indiaPower(state)), -2, 2) / 2;
   const ideology = ideologyMatch(content.outlook, state.politics.ideology);
   const deterrence = state.military.deterrence / 100;
   const aggression = content.aggression / 100;
@@ -93,7 +95,7 @@ export function scoreActions(state: GameState, id: CountryId, noise: number): Ai
       noise
     : UNAVAILABLE;
   const canSanction =
-    content.power >= w.sanctionPowerMin &&
+    foreignPower(state.diplomacy, content) >= w.sanctionPowerMin &&
     cs.relation < -25 &&
     !hasPact &&
     !sanctionsIndia(state, id) &&

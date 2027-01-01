@@ -71,15 +71,16 @@ export const tradeValue = (state: GameState, size: TradeSize): number =>
   Math.round((nominalGdp(state.economy) * TRADE_SIZES[size].gdpShare) / 100) * 100;
 
 /** The largest contract the partner can take: a small share of its own economy. */
-export const tradeCap = (id: CountryId, nation?: GameState['nation']): number =>
-  nation?.baseline && COUNTRY_CONTENT[id]
+export const tradeCap = (id: CountryId, nation?: GameState['nation'], scale = 1): number =>
+  scale *
+  (nation?.baseline && COUNTRY_CONTENT[id]
     ? (scenarioFor(id).gdpUsd / nation.baseline.gdpUsd) * START_GDP * PARTNER_GDP_CAP
-    : (COUNTRY_CONTENT[id]?.gdp ?? 0) * USD_BN_TO_CRORE * PARTNER_GDP_CAP;
+    : (COUNTRY_CONTENT[id]?.gdp ?? 0) * USD_BN_TO_CRORE * PARTNER_GDP_CAP);
 
 export function tradeSizesFor(state: GameState, id: CountryId): { size: TradeSize; value: number }[] {
   return (Object.keys(TRADE_SIZES) as TradeSize[])
     .map((size) => ({ size, value: tradeValue(state, size) }))
-    .filter((o) => o.value <= tradeCap(id, state.nation));
+    .filter((o) => o.value <= tradeCap(id, state.nation, state.diplomacy.globe.nations[id]?.economy));
 }
 
 export interface TradeEffect {
@@ -124,7 +125,10 @@ export function tradeAcceptance(
     { label: 'Strong in this sector', value: c.strengths.includes(sector) ? 0.08 : 0 },
     { label: 'Embassy', value: cs.embassy ? 0.08 : 0 },
     { label: 'Reputation', value: (state.diplomacy.reputation - 55) / 250 },
-    { label: 'Size of deal', value: -0.5 * (value / Math.max(1, tradeCap(id, state.nation))) },
+    {
+      label: 'Size of deal',
+      value: -0.5 * (value / Math.max(1, tradeCap(id, state.nation, state.diplomacy.globe.nations[id]?.economy))),
+    },
   ];
   const blocked = cs.sanctioned || atWarWithCountry(state, id) || cs.relation < -30;
   const chance = blocked

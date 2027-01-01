@@ -6,6 +6,7 @@ import { OVERLAY_LEGENDS, OVERLAYS, overlayFills, overlayValue, type OverlayId }
 import { WorldMap } from '../map/WorldMap';
 import mapStyles from '../map/world.module.css';
 import gameStyles from '../screens/game.module.css';
+import { ForeignAffairs } from './world/ForeignAffairs';
 import { CountryPanel } from './world/CountryPanel';
 import styles from './views.module.css';
 
@@ -83,6 +84,7 @@ export function WorldView() {
             }}
           />
           <p className={styles.note}>{t('world.mapNote')}</p>
+          <ForeignAffairs game={game} />
         </div>
 
         <div className={mapStyles.stack}>

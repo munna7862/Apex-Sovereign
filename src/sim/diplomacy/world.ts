@@ -77,11 +77,16 @@ export function startConflict(state: GameState, ref: CountryId | null, days: num
 
 /** Countries currently in conflict, for the map’s war overlay. */
 export function countriesInConflict(state: {
-  diplomacy: Pick<GameState['diplomacy'], 'conflicts'>;
+  diplomacy: Pick<GameState['diplomacy'], 'conflicts' | 'globe'>;
   military: { wars: readonly { rival: CountryId }[] };
 }): Set<CountryId> {
   const ids = new Set<CountryId>();
   for (const c of state.diplomacy.conflicts) for (const id of c.countries) ids.add(id);
+  for (const link of state.diplomacy.globe.links)
+    if (link.kind === 'war') {
+      ids.add(link.from);
+      ids.add(link.to);
+    }
   for (const w of state.military.wars) ids.add(w.rival);
   return ids;
 }

@@ -105,6 +105,10 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     return { ...v15, schemaVersion: 16, market: { ...v15.market, deliveries: {} } };
   },
   // Keep pre-profile campaigns in their original units, including international games.
+  19: (state) => {
+    const old = state as { diplomacy: object };
+    return { ...old, schemaVersion: 20, diplomacy: { ...old.diplomacy, globe: { nations: {}, links: [], news: [] } } };
+  },
   18: (state) => ({ ...(state as object), schemaVersion: 19 }),
   17: (state) => {
     const old = state as { diplomacy: object };

@@ -1,5 +1,6 @@
 import {
   foreignCountries,
+  foreignPower,
   countriesInConflict,
   relationOf,
   sanctionsIndia,
@@ -87,7 +88,7 @@ function fillFor(state: MapWorld, c: CountryContent, overlay: OverlayId, trading
     case 'relation':
       return relationFill(relationOf(state, c.id));
     case 'power':
-      return mix('--chakra', 10 + 0.78 * c.power);
+      return mix('--chakra', 10 + 0.78 * foreignPower(state.diplomacy, c));
     case 'trade':
       if (cs?.sanctioned) return mix('--danger', 70);
       if (trading.has(c.id)) return mix('--green', 75);
@@ -121,7 +122,7 @@ export function overlayValue(state: MapWorld, c: CountryContent, overlay: Overla
     case 'relation':
       return t('world.tip.relation', { value: Math.round(cs?.relation ?? 0) });
     case 'power':
-      return t('world.tip.power', { value: Math.round(c.power) });
+      return t('world.tip.power', { value: Math.round(foreignPower(state.diplomacy, c)) });
     case 'trade': {
       const n = state.diplomacy.treaties.filter((x) => x.type === 'trade' && x.parties.includes(c.id)).length;
       return cs?.sanctioned ? t('world.tip.sanctioned') : t('world.tip.contracts', { count: n });

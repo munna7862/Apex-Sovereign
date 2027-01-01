@@ -413,6 +413,7 @@ export {
   type PeaceTerms,
 } from './military/war';
 export { nuclearDeterrence, nuclearStage, programStarted, type NuclearStage } from './military/nuclear';
+export { foreignPower } from './diplomacy/autonomy';
 export { openingMilitary } from './military/opening';
 /** For debug hooks and tests: a rival declares war on India. */
 export { startWar } from './military/war';
