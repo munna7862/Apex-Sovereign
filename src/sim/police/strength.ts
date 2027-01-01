@@ -40,11 +40,15 @@ type WithPolice = Pick<GameState, 'police' | 'nation'>;
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
+const initialOfficers = (population: number, r: RegionId) =>
+  Math.max(1, Math.round((OFFICER_CONTENT.openingPer100k * regionPopulation(population, r)) / 1e5));
+
 /** The police every game starts with. */
-export function openingPolice(): PoliceState {
-  const officers = Object.fromEntries(
-    REGIONS.map((r) => [r, Math.round((OFFICER_CONTENT.openingPer100k * regionPopulation(START_POPULATION, r)) / 1e5)]),
-  ) as Record<RegionId, number>;
+export function openingPolice(population = START_POPULATION): PoliceState {
+  const officers = Object.fromEntries(REGIONS.map((r) => [r, initialOfficers(population, r)])) as Record<
+    RegionId,
+    number
+  >;
   return {
     officers,
     stations: Object.fromEntries(
@@ -85,15 +89,20 @@ const OPENING_PRESENCE = Object.fromEntries(REGIONS.map((r) => [r, presence(OPEN
   number
 >;
 
+function openingDensity(state: WithPolice, region: RegionId) {
+  const population = state.nation.baseline?.population ?? START_POPULATION;
+  return initialOfficers(population, region) / regionPopulation(population, region);
+}
+const openingPresence = (state: WithPolice, region: RegionId) =>
+  state.nation.baseline ? openingDensity(state, region) * 1e5 : OPENING_PRESENCE[region];
+
 /** Effective policing of a region against the opening force: deployed officers per head × equipment (1 at start). */
 export const policeRatio = (state: WithPolice, region: RegionId): number =>
-  presence(state.police, state.nation.population, region) / OPENING_PRESENCE[region];
+  presence(state.police, state.nation.population, region) / openingPresence(state, region);
 
 /** Officers per head against the opening force, without equipment: what civil liberties feel. */
 export const headcountRatio = (state: WithPolice, region: RegionId): number =>
-  state.police.officers[region] /
-  regionPopulation(state.nation.population, region) /
-  (OPENING.officers[region] / regionPopulation(START_POPULATION, region));
+  state.police.officers[region] / regionPopulation(state.nation.population, region) / openingDensity(state, region);
 
 export const unitRatio = (state: Pick<GameState, 'police'>, unit: PoliceUnitId): number =>
   state.police.units[unit] / OPENING.units[unit];
@@ -185,12 +194,13 @@ export const bureauExposureBonus = (state: Pick<GameState, 'police'>): number =>
  * Monthly running costs of the police and agencies beyond the opening force, ₹ crore, by department. The opening
  * force is part of each department's allocation; cutting below it saves money.
  */
-export function policeUpkeep(state: Pick<GameState, 'police'>): Record<MinistryId, number> {
+export function policeUpkeep(state: WithPolice): Record<MinistryId, number> {
   const upkeep = Object.fromEntries(MINISTRIES.map((m) => [m, 0])) as Record<MinistryId, number>;
   const { police } = state;
+  const initial = state.nation.baseline ? openingPolice(state.nation.baseline.population) : OPENING;
   for (const r of REGIONS) {
-    upkeep.home += (police.officers[r] - OPENING.officers[r]) * OFFICER_CONTENT.upkeep;
-    upkeep.home += (police.stations[r] - OPENING.stations[r]) * STATION_CONTENT.upkeep;
+    upkeep.home += (police.officers[r] - initial.officers[r]) * OFFICER_CONTENT.upkeep;
+    upkeep.home += (police.stations[r] - initial.stations[r]) * STATION_CONTENT.upkeep;
   }
   upkeep.home += EQUIPMENT_CONTENT[police.equipment - 1]?.upkeep ?? 0;
   for (const u of POLICE_UNITS) upkeep.home += (police.units[u] - OPENING.units[u]) * POLICE_UNIT_CONTENT[u].upkeep;
@@ -201,7 +211,8 @@ export function policeUpkeep(state: Pick<GameState, 'police'>): Record<MinistryI
 
 /** Officers a region needs to get back to (or reach) a policing ratio, at today's stations and equipment. */
 export function officersForRatio(state: WithPolice, region: RegionId, ratio = 1): number {
-  const per100k = (OPENING_PRESENCE[region] * ratio) / equipmentEffect(state.police);
+  if (policeRatio(state, region) >= ratio) return 0;
+  const per100k = (openingPresence(state, region) * ratio) / equipmentEffect(state.police);
   const wanted = Math.ceil((per100k * regionPopulation(state.nation.population, region)) / 1e5);
   return Math.max(0, wanted - state.police.officers[region]);
 }

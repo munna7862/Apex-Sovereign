@@ -36,14 +36,23 @@
     "footer": "v{{version}} · No ads, no paid shortcuts"
   },
   "difficulty": {
-    "easy": { "title": "Easy", "text": "Healthy treasury, patient public, calmer neighbours." },
-    "normal": { "title": "Normal", "text": "A tense but winnable term. Recommended." },
-    "hard": { "title": "Hard", "text": "Thin reserves, frequent crises, restless neighbours." }
+    "easy": {
+      "title": "Easy",
+      "text": "Healthy treasury, patient public, calmer neighbours."
+    },
+    "normal": {
+      "title": "Normal",
+      "text": "A tense but winnable term. Recommended."
+    },
+    "hard": {
+      "title": "Hard",
+      "text": "Thin reserves, frequent crises, restless neighbours."
+    }
   },
   "newGame": {
     "country": "Country",
     "profile": "{{region}} · World power {{power}}/100",
-    "scenario": "Annual growth gains 0.5 percentage points in {{sectors}}. This scenario shares the standard population, rupee budget and military roster. You can change the suggested ideology below.",
+    "scenario": "Annual growth gains 0.5 percentage points in {{sectors}}. You can change the suggested ideology below.",
     "eyebrow": "New term",
     "title": "Take the oath",
     "name": "President's name",
@@ -76,26 +85,61 @@
         "text": "At most one random event a month. Follow-ups to your decisions still arrive. Fewer crises make the term easier."
       }
     },
-    "begin": "Begin term"
+    "begin": "Begin term",
+    "government": {
+      "monarchy": "Monarchy",
+      "parliamentary": "Parliamentary system",
+      "presidential": "Presidential system",
+      "mixed": "Mixed executive",
+      "other": "Other system"
+    },
+    "countryFacts": "Starting conditions",
+    "people": "Population",
+    "output": "Annual GDP",
+    "debt": "Debt / GDP",
+    "development": "HDI",
+    "reserves": "FX reserves",
+    "military": "Force strength",
+    "borders": "Land neighbours",
+    "stocks": "Extra stocks",
+    "method": "Historical scenario with estimated values. Debt is balanced for play. Budgets use shared ₹ crore units. Government type is descriptive.",
+    "unavailable": "No data"
   },
   "settings": {
     "title": "Settings",
     "display": "Display",
     "theme": "Theme",
-    "themes": { "dark": "Dark", "light": "Light" },
+    "themes": {
+      "dark": "Dark",
+      "light": "Light"
+    },
     "uiScale": "Interface size",
     "accessibility": "Accessibility",
     "palette": "Colours",
-    "palettes": { "standard": "Standard", "colourBlind": "Colour-blind safe" },
+    "palettes": {
+      "standard": "Standard",
+      "colourBlind": "Colour-blind safe"
+    },
     "motion": "Motion",
-    "motions": { "system": "Follow system", "reduced": "Reduced", "full": "Full" },
+    "motions": {
+      "system": "Follow system",
+      "reduced": "Reduced",
+      "full": "Full"
+    },
     "audio": "Audio",
     "music": "Music",
     "musicStyle": "Music style",
-    "musicStyles": { "adaptive": "Follows the country", "calm": "Calm only", "off": "Off" },
+    "musicStyles": {
+      "adaptive": "Follows the country",
+      "calm": "Calm only",
+      "off": "Off"
+    },
     "effects": "Sound effects",
     "sound": "Sound",
-    "soundStates": { "on": "On", "off": "Muted" },
+    "soundStates": {
+      "on": "On",
+      "off": "Muted"
+    },
     "keyboard": "Keyboard",
     "saves": "Saves",
     "savesFolder": "Your saves are kept in {{folder}}"

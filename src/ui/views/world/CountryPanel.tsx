@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   AID,
   atWarWith,
+  scenarioFor,
   COUNTRY_CONTENT,
   EMBASSY,
   hostility,
@@ -41,7 +42,7 @@ import {
 } from '../../../sim';
 import { gameStore } from '../../../store';
 import { Button, Panel, Tooltip } from '../../design/primitives';
-import { formatCrore, signed } from '../../format';
+import { currencyAmount, formatCrore, signed } from '../../format';
 import { t as translate } from '../../i18n';
 import gameStyles from '../../screens/game.module.css';
 import { Bar } from '../military/parts';
@@ -110,6 +111,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
     setConfirm(null);
   };
 
+  const scenario = scenarioFor(id);
   const cs = game.diplomacy.countries[id];
   if (!cs) return null;
   const relation = relationOf(game, id);
@@ -140,11 +142,11 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
         <dl className={styles.facts}>
           <div>
             <dt>{t('country.facts.economy')}</dt>
-            <dd>{gdpText(content.gdp)}</dd>
+            <dd>{game.nation.baseline ? currencyAmount(scenario.gdpUsd, 'USD') : gdpText(content.gdp)}</dd>
           </div>
           <div>
             <dt>{t('country.facts.population')}</dt>
-            <dd>{popText(content.population)}</dd>
+            <dd>{game.nation.baseline ? scenario.population.toLocaleString('en-US') : popText(content.population)}</dd>
           </div>
           <div>
             <dt>{t('country.facts.power')}</dt>
@@ -323,7 +325,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
                     </Fragment>
                   ))}
                   <span>{t('country.largestDeal')}</span>
-                  <span className={gameStyles.breakdownValue}>{formatCrore(tradeCap(id))}</span>
+                  <span className={gameStyles.breakdownValue}>{formatCrore(tradeCap(id, game.nation))}</span>
                   <span>{t('country.contractsHeld')}</span>
                   <span className={gameStyles.breakdownValue}>
                     {game.diplomacy.treaties.filter((x) => x.type === 'trade' && !x.terms.good).length}/

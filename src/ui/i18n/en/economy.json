@@ -85,6 +85,9 @@
     "interest": "Interest on debt",
     "total": "Total",
     "balance": "Balance",
-    "receipts": "One-off receipts"
+    "receipts": "One-off receipts",
+    "ledger": "{{country}} · {{unit}} in the budget represents {{local}} at the opening exchange rate.",
+    "reference": "GDP and income use national currency. Spending controls use common game units.",
+    "equivalent": "{{local}} in national currency"
   }
 }

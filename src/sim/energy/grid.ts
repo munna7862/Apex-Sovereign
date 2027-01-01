@@ -2,7 +2,7 @@ import { PLANT_CONTENT } from '../content/power';
 import { MINISTRIES, PLANTS, REGIONS, type MinistryId, type PlantId, type RegionId } from '../content/ids';
 import { SECTOR_START_SHARE, START_GDP, START_POPULATION } from '../economy/constants';
 import { extraPlantPower } from '../industry/opening';
-import { coverageIndex, openingInfrastructure } from '../infrastructure/coverage';
+import { coverageIndex, openingIndex } from '../infrastructure/coverage';
 import type { EnergyState, GameState } from '../state/types';
 import {
   DEMAND_ELASTICITY,
@@ -79,23 +79,21 @@ export const plantsOf = (state: Pick<GameState, 'energy'>, plant: PlantId): numb
 const START_INDUSTRY = START_GDP * (SECTOR_START_SHARE.industry + SECTOR_START_SHARE.energy);
 const START_SERVICES = START_GDP * (SECTOR_START_SHARE.services + SECTOR_START_SHARE.tech);
 const START_GDP_PER_HEAD = START_GDP / START_POPULATION;
-const OPENING_PUBLIC_INDEX = coverageIndex(
-  {
-    infrastructure: openingInfrastructure(),
-    nation: { name: '', treasury: 0, approval: 0, population: START_POPULATION },
-  },
-  'services',
-);
-
 type DemandInputs = Pick<GameState, 'economy' | 'nation' | 'infrastructure' | 'industry'>;
 
 /** Demand by source, GW. Each source starts at its share of opening demand and follows its driver. */
 export function demand(state: DemandInputs): Record<DemandSource, number> {
   const { sectors } = state.economy;
-  const population = state.nation.population;
+  const population = state.nation.baseline
+    ? START_POPULATION * (state.nation.population / state.nation.baseline.population)
+    : state.nation.population;
   const gdp = Object.values(sectors).reduce((s, x) => s + x.output, 0);
   const industry = (sectors.industry.output + sectors.energy.output) / START_INDUSTRY;
   const services = (sectors.services.output + sectors.tech.output) / START_SERVICES;
+  const opening = openingIndex(state.nation.baseline, 'services');
+  const current = coverageIndex(state, 'services');
+  // Some microstates start without a whole facility. Keep their initial demand and add new coverage.
+  const publicScale = opening > 0 ? current / opening : 1 + current;
   const income = gdp / population / START_GDP_PER_HEAD;
   return {
     homes:
@@ -105,7 +103,7 @@ export function demand(state: DemandInputs): Record<DemandSource, number> {
       OPENING_DEMAND * DEMAND_SHARES.industry * industry ** DEMAND_ELASTICITY.industry +
       extraPlantPower(state.industry.plants),
     services: OPENING_DEMAND * DEMAND_SHARES.services * services ** DEMAND_ELASTICITY.services,
-    public: OPENING_DEMAND * DEMAND_SHARES.public * (coverageIndex(state, 'services') / OPENING_PUBLIC_INDEX),
+    public: OPENING_DEMAND * DEMAND_SHARES.public * publicScale,
   };
 }
 

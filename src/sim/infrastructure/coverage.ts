@@ -9,6 +9,7 @@ import {
   type MinistryId,
   type RegionId,
 } from '../content/ids';
+import { serviceScale } from '../state/scenario';
 import { START_POPULATION } from '../economy/constants';
 import type { GameState, InfrastructureState } from '../state/types';
 import {
@@ -36,14 +37,19 @@ const FACILITIES_BY_AREA = Object.fromEntries(
 export const facilitiesIn = (area: CoverageArea): readonly FacilityId[] => FACILITIES_BY_AREA[area];
 
 /** The facilities standing at the start of every game: enough for each content's opening share of each region. */
-export function openingCounts(): Counts {
+type Baseline = GameState['nation']['baseline'];
+function initialCount(r: RegionId, f: FacilityId, base?: Baseline) {
+  const c = FACILITY_CONTENT[f];
+  const people = base ? base.population * serviceScale(base.hdi) : START_POPULATION;
+  return Math.round((c.opening[r] * people * REGION_POPULATION_SHARE[r]) / c.capacity);
+}
+export function openingCounts(base?: Baseline): Counts {
   return Object.fromEntries(
     REGIONS.map((r) => [
       r,
       Object.fromEntries(
         FACILITIES.map((f) => {
-          const c = FACILITY_CONTENT[f];
-          return [f, Math.round((c.opening[r] * START_POPULATION * REGION_POPULATION_SHARE[r]) / c.capacity)];
+          return [f, initialCount(r, f, base)];
         }),
       ),
     ]),
@@ -52,7 +58,10 @@ export function openingCounts(): Counts {
 
 const OPENING_COUNTS = openingCounts();
 
-export const openingInfrastructure = (): InfrastructureState => ({ counts: openingCounts(), queue: [] });
+export const openingInfrastructure = (base?: Baseline): InfrastructureState => ({
+  counts: openingCounts(base),
+  queue: [],
+});
 
 export const regionPopulation = (population: number, region: RegionId): number =>
   population * REGION_POPULATION_SHARE[region];
@@ -111,6 +120,14 @@ const OPENING_NATIONAL = Object.fromEntries(
   ]),
 ) as Record<CoverageEffect, number>;
 
+export function openingIndex(base: Baseline, effect: CoverageEffect, region?: RegionId): number {
+  if (!base) return region === undefined ? OPENING_NATIONAL[effect] : OPENING_REGION[effect][region];
+  const counts = openingCounts(base);
+  return region === undefined
+    ? nationalIndex(counts, base.population, effect)
+    : regionIndex(counts, base.population, region, effect);
+}
+
 /** The weighted coverage of a region (or the nation) for one effect: 1 = everyone served in every weighted area. */
 export const coverageIndex = (state: WithInfrastructure, effect: CoverageEffect, region?: RegionId): number =>
   region === undefined
@@ -122,19 +139,19 @@ export const coverageIndex = (state: WithInfrastructure, effect: CoverageEffect,
  * HDI, satisfaction points, unrest points or annual growth. 0 at the start of a game.
  */
 export function coverageEffect(state: WithInfrastructure, effect: CoverageEffect, region?: RegionId): number {
-  const opening = region === undefined ? OPENING_NATIONAL[effect] : OPENING_REGION[effect][region];
+  const opening = openingIndex(state.nation.baseline, effect, region);
   return COVERAGE_IMPACT[effect] * (coverageIndex(state, effect, region) - opening);
 }
 
 /** Facilities built (or demolished) since the opening network, per region and type. */
-const netBuilt = (state: Pick<GameState, 'infrastructure'>, region: RegionId, facility: FacilityId): number =>
-  state.infrastructure.counts[region][facility] - OPENING_COUNTS[region][facility];
+const netBuilt = (state: WithInfrastructure, region: RegionId, facility: FacilityId): number =>
+  state.infrastructure.counts[region][facility] - initialCount(region, facility, state.nation.baseline);
 
 /**
  * Monthly running costs of facilities built beyond the opening network, ₹ crore, by department. The opening
  * network's running costs are part of each department's allocation; demolishing below it saves money.
  */
-export function facilityUpkeep(state: Pick<GameState, 'infrastructure'>): Record<MinistryId, number> {
+export function facilityUpkeep(state: WithInfrastructure): Record<MinistryId, number> {
   const upkeep = Object.fromEntries(MINISTRIES.map((m) => [m, 0])) as Record<MinistryId, number>;
   for (const r of REGIONS) {
     for (const f of FACILITIES) {
@@ -146,14 +163,14 @@ export function facilityUpkeep(state: Pick<GameState, 'infrastructure'>): Record
 }
 
 /** User charges (tolls, fares) from facilities built beyond the opening network, ₹ crore a month (non-tax revenue). */
-export function facilityFees(state: Pick<GameState, 'infrastructure'>): number {
+export function facilityFees(state: WithInfrastructure): number {
   let fees = 0;
   for (const r of REGIONS) for (const f of FACILITIES) fees += netBuilt(state, r, f) * FACILITY_CONTENT[f].fees;
   return fees;
 }
 
 /** Change in unemployment from staffing facilities built beyond the opening network (negative = fewer jobless). */
-export function facilityJobsEffect(state: Pick<GameState, 'infrastructure'>): number {
+export function facilityJobsEffect(state: WithInfrastructure): number {
   let jobs = 0;
   for (const r of REGIONS) for (const f of FACILITIES) jobs += netBuilt(state, r, f) * FACILITY_CONTENT[f].jobs;
   return -jobs / LABOUR_FORCE;

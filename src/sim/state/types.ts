@@ -29,7 +29,7 @@ import type { Modifier } from '../engine/modifiers';
 import type { RngState } from '../engine/rng';
 
 /** Bump when GameState changes shape, and register a migration in save/migrations.ts. */
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -106,6 +106,8 @@ export type GameStatus =
   { kind: 'playing' } | { kind: 'over'; cause: GameOverCause; date: GameDate; title: string; summary: string };
 
 export interface NationState {
+  /** New international scenarios. Missing on India and pre-v19 saves. */
+  baseline?: { population: number; hdi: number; gdpUsd: number; rate: number; currency: string };
   name: string;
   /** Cash balance in ₹ crore. Deficits beyond it are borrowed (see economy.debt). */
   treasury: number;

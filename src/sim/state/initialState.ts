@@ -32,6 +32,8 @@ import { openingInfrastructure } from '../infrastructure/coverage';
 import { START_CRIME } from '../police/constants';
 import { openingPolice } from '../police/strength';
 import { openingDiplomacy } from '../diplomacy/opening';
+import { scenarioFor } from '../content/scenarios';
+import { countryStart } from './scenario';
 import { openingMilitary } from '../military/opening';
 import { computeSatisfaction } from '../politics/approval';
 import { addModifier, applyPolicy } from '../politics/policy';
@@ -164,6 +166,16 @@ export function createInitialState(options: NewGameOptions): GameState {
   const strategy = options.strategy ?? DEFAULT_STRATEGY;
   const rng = new Rng(seedRng(options.seed));
 
+  const start = countryStart(player, options.difficulty);
+  const baseline = player === 'IND' ? undefined : start.baseline;
+  const economy = createStartingEconomy(options.difficulty);
+  const industry = openingIndustry();
+  if (baseline) {
+    economy.hdi = baseline.hdi;
+    economy.debt = START_GDP * start.debt;
+    economy.interestRate = interestRateFor(start.debt, economy.inflation);
+    for (const good of scenarioFor(player).resources) industry.stocks[good] *= 1.5;
+  }
   let state: GameState = {
     schemaVersion: SCHEMA_VERSION,
     meta: {
@@ -177,19 +189,25 @@ export function createInitialState(options: NewGameOptions): GameState {
     clock: { tick: 0, date: startDate },
     rng: rng.state,
     status: { kind: 'playing' },
-    nation: { name: home.name, treasury: profile.treasury, approval: profile.approval, population: START_POPULATION },
-    economy: createStartingEconomy(options.difficulty),
+    nation: {
+      name: home.name,
+      treasury: start.treasury,
+      approval: profile.approval,
+      population: baseline?.population ?? START_POPULATION,
+      ...(baseline && { baseline }),
+    },
+    economy,
     budget: { taxRates: { ...DEFAULT_TAX_RATES }, allocations: defaultAllocations(), lastEnactedTick: null },
     departments: openingDepartments(),
-    infrastructure: openingInfrastructure(),
-    police: openingPolice(),
+    infrastructure: openingInfrastructure(baseline),
+    police: openingPolice(baseline?.population),
     energy: openingEnergy(),
-    industry: openingIndustry(),
+    industry,
     market: openingMarket(),
     politics: openingPolitics(ideology, strategy),
     modifiers: profile.modifiers.map((m, i) => ({ ...m, id: `mod-${i}` })),
     security: openingSecurity(),
-    military: openingMilitary(),
+    military: openingMilitary(start.forces, scenarioFor(player).landlocked, start.baseline.population),
     diplomacy: openingDiplomacy(player),
     events: gameOptions.tutorial
       ? { ...emptyEvents(), scheduled: [{ eventId: TUTORIAL_EVENT, dueTick: TUTORIAL_EVENT_DAY, region: null }] }

@@ -28,9 +28,11 @@ export const societySystem: System = {
       100,
     );
 
-    const perCapitaGain = realGdp(economy) / state.nation.population / (START_GDP / START_POPULATION);
+    const base = state.nation.baseline;
+    const perCapitaGain =
+      realGdp(economy) / state.nation.population / (START_GDP / (base?.population ?? START_POPULATION));
     const hdiTarget =
-      START_HDI +
+      (base?.hdi ?? START_HDI) +
       0.1 * Math.log(perCapitaGain) +
       0.02 * (Math.min(eff.health, 1.8) - 1) +
       0.02 * (Math.min(eff.education, 1.8) - 1) +

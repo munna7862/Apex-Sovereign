@@ -253,6 +253,15 @@ const savedState = z.object({
     }),
   ]),
   nation: z.object({
+    baseline: z
+      .object({
+        population: z.number().positive(),
+        hdi: z.number().min(0).max(1),
+        gdpUsd: z.number().positive(),
+        rate: z.number().positive(),
+        currency: z.string().regex(/^[A-Z]{3}$/),
+      })
+      .optional(),
     name: z.string(),
     treasury: finite,
     approval: score,

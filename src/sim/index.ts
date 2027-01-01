@@ -255,6 +255,7 @@ export {
   MAX_TAX_STEP,
   POPULATION_GROWTH,
   TAX_LIMITS,
+  START_GDP,
 } from './economy/constants';
 export {
   allEfficiencies,
@@ -507,3 +508,6 @@ export {
   nationalPoliceRatio,
   nationalUnrest,
 } from './national/view';
+
+export { countryStart, domesticAmount } from './state/scenario';
+export { scenarioFor } from './content/scenarios';

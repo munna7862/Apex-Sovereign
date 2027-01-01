@@ -20,6 +20,15 @@ All music and sound effects are **synthesised at runtime** in code with the Web 
 
 India's boundaries are drawn as per the Survey of India; `tests/world/boundary.test.ts` blocks any map change that moves them.
 
+### Country scenarios
+
+- [World Bank World Development Indicators](https://data.worldbank.org/) for population, GDP, official exchange rates, reserves and military expenditure, including underlying IMF and SIPRI series. [World Bank terms of use](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets) apply, including attribution under CC BY 4.0 and any third-party exceptions.
+- [IMF DataMapper](https://www.imf.org/external/datamapper/GGXWDG_NGDP@WEO) for 2024 general government gross debt ratios, subject to [IMF terms](https://www.imf.org/external/terms.htm).
+- [UNDP Human Development Report 2025](https://hdr.undp.org/data-center/documentation-and-downloads) for 2023 HDI values, [UNDP terms](https://hdr.undp.org/terms-use).
+- [World Factbook JSON](https://github.com/factbook/factbook.json/tree/144d6977b2b01ac1cbd220de754c0a005616760b), CC0, for geography, government categories, currency information and resources.
+
+The game adapts these historical statistics for fictional scenarios. [Data and model notes](planning/Phases/phase_11_country_starts.md) describe estimates and transformations. No endorsement is implied.
+
 ## Typeface
 
 | Font                                                             | Licence                   |

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  domesticAmount,
   debtToGdp,
   explainGrowth,
   formatMonth,
@@ -17,7 +18,7 @@ import {
 import { useGame } from '../../store';
 import { LineChart } from '../charts/LineChart';
 import { Panel, Tooltip } from '../design/primitives';
-import { formatCrore, pct, pts } from '../format';
+import { currencyAmount, formatCrore, pct, pts } from '../format';
 import gameStyles from '../screens/game.module.css';
 import styles from './views.module.css';
 
@@ -46,22 +47,29 @@ export function EconomyView() {
 
   const { economy, history } = game;
   const gdp = nominalGdp(economy);
-  const perCapita = (gdp * 1e7) / game.nation.population;
+  const base = game.nation.baseline;
+  const local = (units: number) =>
+    base ? currencyAmount(domesticAmount(game.nation, units), base.currency) : formatCrore(units);
+  const perCapita = domesticAmount(game.nation, gdp) / game.nation.population;
   const growth = explainGrowth(game);
   const expected = growth.reduce((s, g) => s + g.value, 0);
   const shown = history.slice(-Math.min(RANGES[range], history.length));
   const last = economy.lastMonth;
 
   const tiles = [
-    { id: 'gdp', value: formatCrore(gdp), sub: t('economy.tiles.gdpNote') },
+    { id: 'gdp', value: local(gdp), sub: t('economy.tiles.gdpNote') },
     {
       id: 'perCapita',
-      value: t('economy.tiles.perCapitaValue', { value: Math.round(perCapita).toLocaleString('en-IN') }),
+      value: base
+        ? currencyAmount(Math.round(perCapita), base.currency, false)
+        : t('economy.tiles.perCapitaValue', { value: Math.round(perCapita).toLocaleString('en-IN') }),
       sub: t('economy.tiles.perCapitaNote'),
     },
     {
       id: 'population',
-      value: t('economy.tiles.populationValue', { value: (game.nation.population / 1e7).toFixed(1) }),
+      value: base
+        ? Math.round(game.nation.population).toLocaleString('en-US')
+        : t('economy.tiles.populationValue', { value: (game.nation.population / 1e7).toFixed(1) }),
       sub: t('economy.tiles.populationNote', { rate: pct(POPULATION_GROWTH) }),
     },
     { id: 'growth', value: pct(economy.realGrowth), sub: t('economy.tiles.growthNote', { trend: pct(expected) }) },
@@ -70,9 +78,13 @@ export function EconomyView() {
     {
       id: 'debt',
       value: pct(debtToGdp(economy), 0),
-      sub: t('economy.tiles.debtNote', { debt: formatCrore(economy.debt), rate: pct(economy.interestRate) }),
+      sub: t('economy.tiles.debtNote', { debt: local(economy.debt), rate: pct(economy.interestRate) }),
     },
-    { id: 'treasury', value: formatCrore(game.nation.treasury), sub: t('economy.tiles.treasuryNote') },
+    {
+      id: 'treasury',
+      value: formatCrore(game.nation.treasury),
+      sub: base ? t('economy.equivalent', { local: local(game.nation.treasury) }) : t('economy.tiles.treasuryNote'),
+    },
     { id: 'hdi', value: economy.hdi.toFixed(3), sub: t('economy.tiles.hdiNote') },
     { id: 'corruption', value: economy.corruption.toFixed(0), sub: t('economy.tiles.corruptionNote') },
   ] as const;
@@ -99,6 +111,12 @@ export function EconomyView() {
         </Tooltip>
       </div>
 
+      {base && (
+        <p className={styles.note}>
+          {t('economy.ledger', { country: game.nation.name, unit: formatCrore(1000), local: local(1000) })}{' '}
+          {t('economy.reference')}
+        </p>
+      )}
       <div className={gameStyles.grid}>
         <div className={`${gameStyles.span12} ${styles.tiles} ${styles.tilesFive}`}>
           {tiles.map((tile) => (

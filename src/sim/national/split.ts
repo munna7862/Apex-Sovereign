@@ -112,17 +112,16 @@ export const splitDemolish = (
 
 const OPENING_OFFICERS = openingPolice().officers;
 
-/** Officers a region needs to match the opening force per head. */
-const officersNeeded = (state: Pick<GameState, 'nation'>, r: RegionId): number =>
-  (OPENING_OFFICERS[r] * state.nation.population) / START_POPULATION;
-
 /**
  * Recruits go where the force per head is thinnest against the opening one; dismissals (a negative number) come from
  * where it is thickest. Null if there are not that many officers to dismiss.
  */
 export function splitOfficers(state: Pick<GameState, 'police' | 'nation'>, officers: number): Share[] | null {
-  const level = perRegion((r) => state.police.officers[r] / officersNeeded(state, r));
-  const step = perRegion((r) => 1 / officersNeeded(state, r));
+  const base = state.nation.baseline;
+  const opening = base ? openingPolice(base.population).officers : OPENING_OFFICERS;
+  const needed = perRegion((r) => (opening[r] * state.nation.population) / (base?.population ?? START_POPULATION));
+  const level = perRegion((r) => state.police.officers[r] / needed[r]);
+  const step = perRegion((r) => 1 / needed[r]);
   if (officers >= 0) return fillLowest(level, step, officers);
   return takeHighest(level, step, -officers, state.police.officers);
 }
