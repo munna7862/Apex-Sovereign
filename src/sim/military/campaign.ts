@@ -24,6 +24,21 @@ export function defenceEstimate(state: GameState, id: RivalId) {
     ? militaryStrength(state.military)
     : RIVAL_CONTENT[id].strength * (state.diplomacy.globe.nations[id]?.defence ?? 1);
 }
+// Outside combat, generated opponents store unscaled forces. Both recon and mobilisation
+// apply the current defence index exactly once. During combat and recovery losses are absolute.
+export function campaignForce(state: GameState, id: RivalId) {
+  const current = state.military.rivals[id];
+  if (
+    (RIVALS as readonly string[]).includes(id) ||
+    current.annexed ||
+    state.military.wars.some((w) => w.rival === id) ||
+    (current.recoverUntilTick ?? 0) > state.clock.tick
+  )
+    return { base: current, ready: current };
+  const base = current.recoverUntilTick === null ? current : { ...openingRival(id), sighting: current.sighting };
+  return { base, ready: { ...base, strength: base.strength * (state.diplomacy.globe.nations[id]?.defence ?? 1) } };
+}
+
 export function militaryRanking(state: GameState) {
   return WAR_COUNTRIES.filter((id) => !state.military.rivals[id].annexed)
     .map((id) => ({ id, strength: defenceEstimate(state, id) }))

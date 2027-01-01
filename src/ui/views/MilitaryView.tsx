@@ -24,7 +24,7 @@ type TabId = (typeof TABS)[number];
 export function MilitaryView() {
   const { t } = useTranslation();
   const game = useGame((s) => s.game);
-  const [tab, setTab] = useState<TabId>('armoury');
+  const [tab, setTab] = useState<TabId>(game?.military.wars.length ? 'war' : 'armoury');
   if (!game) return null;
 
   const { military } = game;

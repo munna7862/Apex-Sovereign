@@ -70,3 +70,32 @@ it('allies intervene on both sides and shared allies stay neutral', () => {
   expect(frontOdds(war, current)[0]!.mine).toBeLessThan(odds[0]!.mine);
   expect(frontOdds(war, current)[0]!.enemy).toBeGreaterThan(odds[0]!.enemy);
 });
+
+it('recalls unfinished operations after annexation', () => {
+  const game = newGame({ country: 'USA', seed: 3 });
+  const intel = run(game, { type: 'LAUNCH_INTEL_OP', kind: 'sabotage', target: 'ISL' });
+  const before = advanceDays(run(intel, { type: 'DECLARE_WAR', rival: 'ISL' }), 35);
+  expect(before.military.intelOps).toHaveLength(1);
+  const occupied = run(before, { type: 'SETTLE_WAR', warId: before.military.wars[0]!.id, terms: 'annex' });
+  expect(occupied.military.intelOps).toHaveLength(0);
+  expect(advanceDays(occupied, 26).military.rivals.ISL.readiness).toBe(0);
+});
+
+it('uses the same developed force in a recon report and a declaration on the same day', () => {
+  const game = advanceDays(newGame({ seed: 3 }), 455);
+  const intel = run(game, { type: 'LAUNCH_INTEL_OP', kind: 'recon', target: 'KGZ' });
+  const observed = advanceDays(intel, 30);
+  const war = run(observed, { type: 'DECLARE_WAR', rival: 'KGZ' });
+  expect(observed.military.rivals.KGZ.sighting?.strength).toBe(war.military.wars[0]!.enemyStartStrength);
+});
+
+it('suspends diplomacy during occupation and applies the declaration penalty globally', () => {
+  const game = newGame({ country: 'USA', seed: 2 });
+  const fighting = run(game, { type: 'DECLARE_WAR', rival: 'IRL' });
+  expect(fighting.diplomacy.countries.CAN!.relation).toBe(game.diplomacy.countries.CAN!.relation - 8);
+  const before = advanceDays(fighting, 42);
+  const occupied = run(before, { type: 'SETTLE_WAR', warId: before.military.wars[0]!.id, terms: 'annex' });
+  const after = advanceDays(occupied, 360);
+  expect(after.diplomacy.countries.IRL).toEqual(occupied.diplomacy.countries.IRL);
+  expect(after.diplomacy.globe.nations.IRL).toBeUndefined();
+});

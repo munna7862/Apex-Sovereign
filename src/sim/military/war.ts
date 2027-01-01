@@ -1,7 +1,7 @@
-import { campaignShares, coalition, defenceEstimate } from './campaign';
+import { campaignShares, coalition, campaignForce } from './campaign';
 import { removeForeignNation } from '../diplomacy/autonomy';
-import { RIVAL_CONTENT } from '../content/military';
-import { REGIONS, RIVALS, SECTORS, UNITS, type RivalId, type TerrainId } from '../content/ids';
+import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
+import { REGIONS, SECTORS, UNITS, type RivalId, type TerrainId } from '../content/ids';
 import { hasTreaty, addIncident } from '../diplomacy/relations';
 import { adjustReputation, breakTreatiesForWar, dissolveTies } from '../diplomacy/treaties';
 import { nominalGdp } from '../economy/model';
@@ -122,19 +122,8 @@ function newWar(state: GameState, rival: RivalId, declaredBy: War['declaredBy'])
 /** Opens a war. India declaring it costs mobilisation money, approval and goodwill; being attacked rallies the public. */
 export function startWar(state: GameState, rival: RivalId, declaredBy: War['declaredBy']): GameState {
   if (rival === state.diplomacy.player || hasTreaty(state, rival, 'alliance')) return state;
-  if (!(RIVALS as readonly string[]).includes(rival)) {
-    const previous = state.military.rivals[rival];
-    if (previous.recoverUntilTick !== null && previous.recoverUntilTick <= state.clock.tick)
-      state = patchRival(state, rival, {
-        strength: defenceEstimate(state, rival),
-        readiness: 70,
-        recoverUntilTick: null,
-      });
-    else if (previous.recoverUntilTick === null)
-      state = patchRival(state, rival, {
-        strength: previous.strength * (state.diplomacy.globe.nations[rival]?.defence ?? 1),
-      });
-  }
+  const { ready } = campaignForce(state, rival);
+  if (ready !== state.military.rivals[rival]) state = patchRival(state, rival, ready);
   const war = newWar(state, rival, declaredBy);
   const name = RIVAL_CONTENT[rival].name;
   let next: GameState = { ...state, nextId: state.nextId + 1 };
@@ -153,7 +142,7 @@ export function startWar(state: GameState, rival: RivalId, declaredBy: War['decl
       120,
     );
     next = patchMilitary(next, { readiness: clamp(next.military.readiness - 4, 0, 100) });
-    for (const other of RIVALS) {
+    for (const other of WAR_COUNTRIES) {
       if (other !== state.diplomacy.player && other !== rival && !next.military.rivals[other].annexed)
         next = adjustRelation(next, other, -8);
     }
@@ -331,6 +320,7 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
       },
     };
     next = patchRival(next, war.rival, { annexed: true, resistance: 35, strength: 0, readiness: 0 });
+    next = patchMilitary(next, { intelOps: next.military.intelOps.filter((op) => op.target !== war.rival) });
     next = removeForeignNation(next, war.rival);
     next = dissolveTies(next, war.rival, false);
     next = addTimedModifier(
@@ -355,7 +345,7 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
       },
       1095,
     );
-    for (const other of RIVALS) {
+    for (const other of WAR_COUNTRIES) {
       if (other !== state.diplomacy.player && other !== war.rival && !next.military.rivals[other].annexed)
         next = adjustRelation(next, other, -20);
     }

@@ -1,3 +1,4 @@
+import { campaignForce } from './campaign';
 import { RIVAL_CONTENT } from '../content/military';
 import { INTEL_KINDS, type IntelKind, type RivalId } from '../content/ids';
 import { EVENT_CONTENT } from '../content/events';
@@ -122,13 +123,16 @@ export function resolveIntelOps(state: GameState, rng: Rng): GameState {
       continue;
     }
     const target = op.target;
+    // Earlier saves may still contain a pending operation against annexed territory.
+    if (next.military.rivals[target].annexed) continue;
     const name = RIVAL_CONTENT[target].name;
     const success = rng.chance(opSuccessChance(next, op.kind, target));
     if (success) {
+      const { base, ready } = campaignForce(next, target);
       if (op.kind === 'recon') {
-        const rival = next.military.rivals[target];
         next = patchRival(next, target, {
-          sighting: { tick: now, strength: rival.strength, readiness: rival.readiness },
+          ...base,
+          sighting: { tick: now, strength: ready.strength, readiness: ready.readiness },
         });
         next = appendLog(next, {
           severity: 'good',
@@ -137,11 +141,11 @@ export function resolveIntelOps(state: GameState, rng: Rng): GameState {
           body: 'Agents and satellites have mapped the enemy order of battle. The estimate on the Military screen is now sharp, and will blur as it ages.',
         });
       } else {
-        const rival = next.military.rivals[target];
         const cut = 18 + 10 * rng.next();
         next = patchRival(next, target, {
-          readiness: clamp(rival.readiness - cut, 5, 100),
-          strength: rival.strength * 0.97,
+          ...base,
+          readiness: clamp(base.readiness - cut, 5, 100),
+          strength: base.strength * 0.97,
         });
         next = appendLog(next, {
           severity: 'good',

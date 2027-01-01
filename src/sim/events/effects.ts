@@ -2,7 +2,7 @@ import type { EffectScale, EventEffect } from '../content/events';
 import { REGIONS, type RegionId } from '../content/ids';
 import { foreignCountries, nearby, isCountryId } from '../content/world';
 import { PACT_YEARS } from '../diplomacy/constants';
-import { adjustRelation as adjustCountryRelation, hasTreaty } from '../diplomacy/relations';
+import { adjustRelation as adjustCountryRelation, isAnnexed, hasTreaty } from '../diplomacy/relations';
 import { adjustReputation, signTreaty } from '../diplomacy/treaties';
 import { startConflict } from '../diplomacy/world';
 import { ministryEfficiency } from '../economy/model';
@@ -163,12 +163,15 @@ export function applyEffect(state: GameState, effect: EventEffect, ctx: EffectCo
       return patchMilitary(state, { morale: clamp(state.military.morale + effect.delta * severity, 0, 100) });
     case 'relation': {
       const country = eventPartner(state, effect.country, ctx.ref);
-      return country && isCountryId(country) ? adjustCountryRelation(state, country, effect.delta * severity) : state;
+      return country && isCountryId(country) && !isAnnexed(state, country)
+        ? adjustCountryRelation(state, country, effect.delta * severity)
+        : state;
     }
     case 'worldRelation': {
       const delta = effect.delta * severity;
       const countries = { ...state.diplomacy.countries };
       for (const c of foreignCountries(state)) {
+        if (isAnnexed(state, c.id)) continue;
         if (effect.scope === 'focus' && !c.focus) continue;
         if (effect.scope === 'neighbours' && !nearby(state.diplomacy.player, c)) continue;
         const current = countries[c.id];
@@ -194,6 +197,7 @@ export function applyEffect(state: GameState, effect: EventEffect, ctx: EffectCo
         !country ||
         country === state.diplomacy.player ||
         !isCountryId(country) ||
+        isAnnexed(state, country) ||
         hasTreaty(state, country, effect.kind)
       )
         return state;

@@ -221,7 +221,7 @@
     "peaceNote": "{{nation}} is not at war. A rival may attack if your deterrence is weak; you can also declare war yourself, but voters dislike wars of choice.",
     "peaceNoWars": "Wars are switched off for this game (New Game options): no country will attack {{nation}}, and {{nation}} cannot declare war.",
     "declare": "Declare war",
-    "declareNote": "Declaring war costs {{cost}} to mobilise, hurts approval for four months and sours relations with every other country. Fighting costs money and lives every day.",
+    "declareNote": "Declaring war costs {{cost}} to mobilise, hurts approval for four months and damages diplomatic relations. Fighting costs money and lives every day.",
     "theirArmy": "Their army",
     "versus": "{{army}} vs {{nation}} {{india}}",
     "declareOn": "Declare war on {{country}}",
@@ -239,7 +239,7 @@
     "confirm": {
       "mobilisation": "Mobilisation costs {{cost}}",
       "approval": "Approval −5 for four months, plus war weariness as the fighting drags on",
-      "relations": "Relations with every other country fall",
+      "relations": "Reputation and relations with other independent countries fall",
       "strength": "{{nation}}’s strength {{india}} against their {{low}}–{{high}}",
       "strengthUnknown": "{{nation}}’s strength {{india}} against their unknown army (run recon first)"
     },

@@ -105,7 +105,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const v15 = state as { market: object };
     return { ...v15, schemaVersion: 16, market: { ...v15.market, deliveries: {} } };
   },
-  // Keep pre-profile campaigns in their original units, including international games.
+  // Add global profiles without replacing existing military losses, sightings or annexations.
   20: (state) => {
     const old = state as { military: { rivals: object } };
     return {

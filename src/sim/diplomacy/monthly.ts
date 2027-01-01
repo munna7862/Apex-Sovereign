@@ -14,7 +14,10 @@ import {
   REPUTATION_DRIFT,
   WORLD,
 } from './constants';
-import { relationTarget } from './relations';
+import { campaignForce } from '../military/campaign';
+import { patchRival } from '../military/rivals';
+import { WAR_COUNTRIES } from '../content/military';
+import { isAnnexed, relationTarget } from './relations';
 import { endTreaty, partnerOf } from './treaties';
 import { logIncident } from './world';
 
@@ -93,6 +96,10 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
   const countries: Record<string, CountryState> = {};
   for (const c of foreignCountries(state)) {
     const current = next.diplomacy.countries[c.id] as CountryState;
+    if (isAnnexed(next, c.id)) {
+      countries[c.id] = current;
+      continue;
+    }
     const target = relationTarget(next, c.id);
     const incidents = current.incidents * INCIDENT_DECAY;
     countries[c.id] = {
@@ -105,6 +112,15 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
 
   // Settle foreign output before sizing this month's offers.
   next = advanceWorld(next);
+  // Recon finishes in the daily phase, before the first-of-month defence update.
+  // Refresh only today's reports so older intelligence stays stale.
+  for (const id of WAR_COUNTRIES) {
+    const sighting = next.military.rivals[id].sighting;
+    if (sighting?.tick !== tick) continue;
+    const { ready } = campaignForce(next, id);
+    if (ready !== next.military.rivals[id])
+      next = patchRival(next, id, { sighting: { ...sighting, strength: ready.strength } });
+  }
   // The focus nations decide how to approach the player.
   next = runFocusAi(next, rng);
 
@@ -114,6 +130,7 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
   for (const c of foreignCountries(state)) {
     if (c.focus || !rng.chance(WORLD.incidentChance)) continue;
     const delta = rng.range(-6, 4);
+    if (isAnnexed(next, c.id)) continue;
     const current = moved[c.id] as CountryState;
     moved[c.id] = {
       ...current,
