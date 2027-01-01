@@ -50,3 +50,12 @@ export function formatSavedAt(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? t('common.unknownTime') : date.toLocaleString();
 }
+
+/** Keep the currency code visible even on narrow screens. Rates are fixed per scenario. */
+export function currencyAmount(value: number, currency: string, compact = true): string {
+  const amount = new Intl.NumberFormat('en-US', {
+    notation: compact ? 'compact' : 'standard',
+    maximumSignificantDigits: compact ? 4 : 7,
+  }).format(value);
+  return `${currency} ${amount}`;
+}

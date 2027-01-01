@@ -92,7 +92,9 @@ type DemandInputs = Pick<GameState, 'economy' | 'nation' | 'infrastructure' | 'i
 /** Demand by source, GW. Each source starts at its share of opening demand and follows its driver. */
 export function demand(state: DemandInputs): Record<DemandSource, number> {
   const { sectors } = state.economy;
-  const population = state.nation.population;
+  const population = state.nation.baseline
+    ? START_POPULATION * (state.nation.population / state.nation.baseline.population)
+    : state.nation.population;
   const gdp = Object.values(sectors).reduce((s, x) => s + x.output, 0);
   const industry = (sectors.industry.output + sectors.energy.output) / START_INDUSTRY;
   const services = (sectors.services.output + sectors.tech.output) / START_SERVICES;

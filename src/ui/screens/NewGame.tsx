@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  scenarioFor,
+  countryStart,
+  militaryStrength,
+  openingMilitary,
+  GOOD_CONTENT,
   PLAYABLE_COUNTRIES,
   COUNTRY_CONTENT,
   DEFAULT_IDEOLOGY,
@@ -20,7 +25,7 @@ import {
 import { gameStore } from '../../store';
 import { useSettings } from '../../store/settingsStore';
 import { Button } from '../design/primitives';
-import { formatCrore } from '../format';
+import { currencyAmount, pct, formatCrore } from '../format';
 import { useTutorial } from '../tutorial/tutorialStore';
 import styles from './screens.module.css';
 
@@ -50,6 +55,20 @@ export function NewGame() {
     calmMonths: false,
   });
 
+  const data = scenarioFor(country);
+  const start = countryStart(country, difficulty);
+  const { baseline } = start;
+  const facts = [
+    [t('newGame.people'), baseline.population.toLocaleString('en-US')],
+    [t('newGame.output'), currencyAmount(baseline.gdpUsd * baseline.rate, baseline.currency)],
+    [t('newGame.debt'), pct(start.debt)],
+    [t('newGame.development'), baseline.hdi.toFixed(3)],
+    [
+      t('newGame.reserves'),
+      data.reservesUsd === null ? t('newGame.unavailable') : currencyAmount(data.reservesUsd, 'USD'),
+    ],
+    [t('newGame.military'), militaryStrength(openingMilitary(start.forces, data.landlocked)).toFixed(1)],
+  ] as const;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     gameStore.getState().startNewGame({ country, presidentName: name, difficulty, ideology, strategy, options });
@@ -84,6 +103,27 @@ export function NewGame() {
             ))}
           </select>
           <span className={styles.hint}>{t('newGame.profile', { region: home.subregion, power: home.power })}</span>
+          <section className={styles.profile} aria-label={t('newGame.countryFacts')}>
+            <strong>{t(`newGame.government.${data.government}`)}</strong>
+            <dl className={styles.facts}>
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className={styles.hint}>
+              <strong>{t('newGame.borders')}</strong> ·{' '}
+              {data.borders.map((id) => COUNTRY_CONTENT[id]!.name).join(', ') || t('common.none')}
+            </div>
+            {country !== 'IND' && data.resources.length > 0 && (
+              <div className={styles.hint}>
+                <strong>{t('newGame.stocks')}</strong> · {data.resources.map((g) => GOOD_CONTENT[g].name).join(', ')}
+              </div>
+            )}
+            <div className={styles.hint}>{t('newGame.method')}</div>
+          </section>
           {country !== 'IND' && (
             <span className={styles.hint}>
               {t('newGame.scenario', { sectors: home.strengths.map((s) => t(`economy.sectorNames.${s}`)).join(', ') })}
@@ -124,7 +164,7 @@ export function NewGame() {
           </fieldset>
           <span className={styles.hint} data-testid="difficulty-rules">
             {t('newGame.difficultyRules', {
-              treasury: formatCrore(DIFFICULTY_RULES[difficulty].treasury),
+              treasury: formatCrore(start.treasury),
               approval: DIFFICULTY_RULES[difficulty].approval,
               fatigue: DIFFICULTY_RULES[difficulty].voterFatigue,
               reelection: DIFFICULTY_RULES[difficulty].reelectionApproval,

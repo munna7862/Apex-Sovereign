@@ -41,9 +41,9 @@ type WithPolice = Pick<GameState, 'police' | 'nation'>;
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
 /** The police every game starts with. */
-export function openingPolice(): PoliceState {
+export function openingPolice(population = START_POPULATION): PoliceState {
   const officers = Object.fromEntries(
-    REGIONS.map((r) => [r, Math.round((OFFICER_CONTENT.openingPer100k * regionPopulation(START_POPULATION, r)) / 1e5)]),
+    REGIONS.map((r) => [r, Math.round((OFFICER_CONTENT.openingPer100k * regionPopulation(population, r)) / 1e5)]),
   ) as Record<RegionId, number>;
   return {
     officers,
@@ -185,12 +185,13 @@ export const bureauExposureBonus = (state: Pick<GameState, 'police'>): number =>
  * Monthly running costs of the police and agencies beyond the opening force, ₹ crore, by department. The opening
  * force is part of each department's allocation; cutting below it saves money.
  */
-export function policeUpkeep(state: Pick<GameState, 'police'>): Record<MinistryId, number> {
+export function policeUpkeep(state: WithPolice): Record<MinistryId, number> {
   const upkeep = Object.fromEntries(MINISTRIES.map((m) => [m, 0])) as Record<MinistryId, number>;
   const { police } = state;
+  const initial = state.nation.baseline ? openingPolice(state.nation.baseline.population) : OPENING;
   for (const r of REGIONS) {
-    upkeep.home += (police.officers[r] - OPENING.officers[r]) * OFFICER_CONTENT.upkeep;
-    upkeep.home += (police.stations[r] - OPENING.stations[r]) * STATION_CONTENT.upkeep;
+    upkeep.home += (police.officers[r] - initial.officers[r]) * OFFICER_CONTENT.upkeep;
+    upkeep.home += (police.stations[r] - initial.stations[r]) * STATION_CONTENT.upkeep;
   }
   upkeep.home += EQUIPMENT_CONTENT[police.equipment - 1]?.upkeep ?? 0;
   for (const u of POLICE_UNITS) upkeep.home += (police.units[u] - OPENING.units[u]) * POLICE_UNIT_CONTENT[u].upkeep;

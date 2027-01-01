@@ -507,3 +507,6 @@ export {
   nationalPoliceRatio,
   nationalUnrest,
 } from './national/view';
+
+export { countryStart, domesticAmount } from './state/scenario';
+export { scenarioFor } from './content/scenarios';

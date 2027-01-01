@@ -17,9 +17,15 @@ export function openingRival(id: RivalId): RivalState {
 }
 
 /** India’s armed forces at the start of a term. Deterministic: it draws nothing from the RNG. */
-export function openingMilitary(): MilitaryState {
+export function openingMilitary(scale = 1, landlocked = false): MilitaryState {
   return {
-    forces: Object.fromEntries(UNITS.map((u) => [u, UNIT_CONTENT[u].start])) as Record<UnitId, number>,
+    forces: Object.fromEntries(
+      UNITS.map((u) => {
+        const unit = UNIT_CONTENT[u];
+        const count = landlocked && unit.domain === 'sea' ? 0 : Math.round(unit.start * scale);
+        return [u, count];
+      }),
+    ) as Record<UnitId, number>,
     readiness: START_READINESS,
     morale: START_MORALE,
     tech: Object.fromEntries(DOMAINS.map((d) => [d, 1])) as Record<DomainId, 1 | 2 | 3>,

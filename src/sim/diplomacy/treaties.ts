@@ -1,6 +1,7 @@
 import { SECTORS, type CountryId, type SectorId, type TreatyType } from '../content/ids';
 import { COUNTRY_CONTENT } from '../content/world';
-import { DEFAULT_TAX_RATES, TAX_BASE_SHARE } from '../economy/constants';
+import { scenarioFor } from '../content/scenarios';
+import { START_GDP, DEFAULT_TAX_RATES, TAX_BASE_SHARE } from '../economy/constants';
 import { nominalGdp } from '../economy/model';
 import { groupIndian } from '../engine/numberFormat';
 import type { Rng } from '../engine/rng';
@@ -70,12 +71,15 @@ export const tradeValue = (state: GameState, size: TradeSize): number =>
   Math.round((nominalGdp(state.economy) * TRADE_SIZES[size].gdpShare) / 100) * 100;
 
 /** The largest contract the partner can take: a small share of its own economy. */
-export const tradeCap = (id: CountryId): number => (COUNTRY_CONTENT[id]?.gdp ?? 0) * USD_BN_TO_CRORE * PARTNER_GDP_CAP;
+export const tradeCap = (id: CountryId, nation?: GameState['nation']): number =>
+  nation?.baseline && COUNTRY_CONTENT[id]
+    ? (scenarioFor(id).gdpUsd / nation.baseline.gdpUsd) * START_GDP * PARTNER_GDP_CAP
+    : (COUNTRY_CONTENT[id]?.gdp ?? 0) * USD_BN_TO_CRORE * PARTNER_GDP_CAP;
 
 export function tradeSizesFor(state: GameState, id: CountryId): { size: TradeSize; value: number }[] {
   return (Object.keys(TRADE_SIZES) as TradeSize[])
     .map((size) => ({ size, value: tradeValue(state, size) }))
-    .filter((o) => o.value <= tradeCap(id));
+    .filter((o) => o.value <= tradeCap(id, state.nation));
 }
 
 export interface TradeEffect {
@@ -120,7 +124,7 @@ export function tradeAcceptance(
     { label: 'Strong in this sector', value: c.strengths.includes(sector) ? 0.08 : 0 },
     { label: 'Embassy', value: cs.embassy ? 0.08 : 0 },
     { label: 'Reputation', value: (state.diplomacy.reputation - 55) / 250 },
-    { label: 'Size of deal', value: -0.5 * (value / Math.max(1, tradeCap(id))) },
+    { label: 'Size of deal', value: -0.5 * (value / Math.max(1, tradeCap(id, state.nation))) },
   ];
   const blocked = cs.sanctioned || atWarWithCountry(state, id) || cs.relation < -30;
   const chance = blocked

@@ -10,9 +10,9 @@ Code name **Power**. Desktop app built with TypeScript, React, Vite and Electron
 
 ## Country selection and diplomacy
 
-Choose a country in **New Game**. India keeps its original starting conditions. Other scenarios use the selected profile’s world power, suggested ideology and specialisations (+0.5 percentage points of annual growth in each listed sector). Relations with India use the original country data. Other pairs use subregion, outlook and aggression. Proximity outside the India data is approximated by shared subregion.
+Choose a country in **New Game**. India keeps its original starting conditions. International starts use a historical country profile. Preview population, national GDP, opening debt, human development, reserves, military strength and land neighbours before taking office. Each listed sector gains 0.5 percentage points of annual growth. Outside India, land borders affect nearby events, market prices and diplomatic relations.
 
-These are alternate scenarios with a shared population, rupee economy, six regions and military roster. Only the original military rivals can be war targets, excluding your own country. Earlier compatible saves open as India.
+The Economy screen converts GDP, debt and income to local currency at a fixed scenario rate. Budgets, orders and events share a rupee-based game ledger. Government type is descriptive. The six regions, five-year presidency and military rival list remain shared. Earlier compatible saves retain their populations and budget units. See [scenario notes](planning/Phases/phase_11_country_starts.md) for sources and balance adjustments.
 
 Open **World**, select another country and use **Diplomatic stance**.
 
@@ -22,7 +22,7 @@ Open **World**, select another country and use **Diplomatic stance**.
 
 ## Status
 
-- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v18; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
+- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v19; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
 - **Phase 7**: Sprint 7.1, the **Android app** (Capacitor), is in progress; CI builds a debug APK on every pull request. The rest of the backlog (Parliament, states, Hindi, Steam) is re-ranked after launch.
 - **v1.0.0** (tagged 2026-10-11, Phases 1-6) was never published as builds: its release run stopped on a determinism test recorded on Windows only. Installers come from the [Releases page](https://github.com/munna7862/Power/releases) from v2.0.0 on, or build them locally with `npm run dist` (see below).
 

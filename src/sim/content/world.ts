@@ -1,3 +1,4 @@
+import { scenarioFor } from './scenarios';
 import { z } from 'zod';
 import countriesJson from '../../../content/countries.json';
 import { IDEOLOGIES, RIVALS, SECTORS, type CountryId, type IdeologyId, type SectorId } from './ids';
@@ -55,6 +56,7 @@ if (!parsed.success) {
 
 /** Every country, sorted by id (the order the monthly systems visit them in, which keeps games deterministic). */
 export const COUNTRY_LIST: readonly CountryContent[] = parsed.data;
+for (const c of COUNTRY_LIST) scenarioFor(c.id);
 const india = countrySchema.parse({
   id: 'IND',
   name: 'India',
@@ -98,10 +100,9 @@ export const focusCountries = (state: World) =>
         .filter((c) => c.focus)
         .map((c) => c.id);
 
-// Preserve the authored India pairs. Elsewhere use regional proximity and outlook as a scenario baseline.
+// Preserve the authored India pairs. Elsewhere use land borders and outlook as a scenario baseline.
 export function nearby(player: CountryId, c: CountryContent) {
-  const home = COUNTRY_CONTENT[player]!;
-  return player === 'IND' ? c.neighbour : c.id === 'IND' ? home.neighbour : home.subregion === c.subregion;
+  return player === 'IND' ? c.neighbour : scenarioFor(player).borders.includes(c.id);
 }
 export function baseRelation(player: CountryId, c: CountryContent) {
   const home = COUNTRY_CONTENT[player]!;
