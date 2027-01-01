@@ -1,5 +1,24 @@
 {
   "world": {
+    "bulletin": "World bulletin",
+    "latest": "Latest",
+    "wars": "Active wars ({{count}})",
+    "brief": "Foreign governments act monthly. Trade expands their economies. Sanctions and wars reduce output, and wars raise global tension.",
+    "quiet": "No foreign activity to report.",
+    "indices": "Economy {{economy}} · Defence {{defence}} · Starting index 100",
+    "priority": "Priority · {{goal}}",
+    "goals": { "security": "Security", "commerce": "Commerce", "recovery": "Recovery", "influence": "Influence" },
+    "actions": {
+      "alliance": "formed an alliance with",
+      "trade": "signed a trade deal with",
+      "enemy": "declared a rivalry with",
+      "sanctions": "imposed sanctions on",
+      "war": "declared war on",
+      "peace": "agreed to peace with"
+    },
+    "elapsed_one": "{{count}} day ago",
+    "elapsed_other": "{{count}} days ago",
+    "elapsed_zero": "Today",
     "subtitle": "{{countries}} countries · reputation {{reputation}} · world tension {{tension}}",
     "crises_one": " · {{count}} regional crisis",
     "crises_other": " · {{count}} regional crises",

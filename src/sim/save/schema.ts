@@ -63,7 +63,29 @@ const keyed = <K extends readonly [string, ...string[]], V extends z.ZodType>(ke
 const countryId = z.string().regex(/^[A-Z]{3}$/);
 const relationScore = z.number().min(-100).max(100);
 
+const foreignId = countryId.refine(isCountryId);
+const foreignLink = z
+  .object({
+    from: foreignId,
+    to: foreignId,
+    kind: z.enum(['trade', 'alliance', 'enemy', 'sanctions', 'war', 'peace']),
+    since: tick,
+    until: tick,
+  })
+  .refine((l) => l.from !== l.to && l.since < l.until);
 const diplomacy = z.object({
+  globe: z.object({
+    nations: z.record(
+      foreignId,
+      z.object({
+        goal: z.enum(['security', 'recovery', 'influence', 'commerce']),
+        economy: z.number().min(0.3).max(4),
+        defence: z.number().min(0.2).max(4),
+      }),
+    ),
+    links: z.array(foreignLink),
+    news: z.array(foreignLink).max(40),
+  }),
   player: countryId.refine(isCountryId),
   countries: z.record(
     countryId,
@@ -515,6 +537,8 @@ const savedState = z.object({
 export const gameStateSchema = savedState.refine(
   ({ diplomacy: d }) =>
     PLAYABLE_COUNTRIES.every((c) => Object.hasOwn(d.countries, c.id) === (c.id !== d.player)) &&
+    !Object.hasOwn(d.globe.nations, d.player) &&
+    [...d.globe.links, ...d.globe.news].every((l) => l.from !== d.player && l.to !== d.player) &&
     d.treaties.every((t) => t.parties.includes(d.player) && t.parties[0] !== t.parties[1]),
   'Invalid player or foreign country roster',
 );

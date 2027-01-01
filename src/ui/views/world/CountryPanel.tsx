@@ -1,9 +1,11 @@
+import { ForeignAffairs } from './ForeignAffairs';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AID,
   atWarWith,
   scenarioFor,
+  foreignPower,
   COUNTRY_CONTENT,
   EMBASSY,
   hostility,
@@ -17,7 +19,7 @@ import {
   SECTORS,
   strengthView,
   tradeAcceptance,
-  tradeCap,
+  currentTradeCap,
   tradeSizesFor,
   TRADE_YEARS,
   relationDrivers,
@@ -112,6 +114,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
   };
 
   const scenario = scenarioFor(id);
+  const scale = game.diplomacy.globe.nations[id]?.economy ?? 1;
   const cs = game.diplomacy.countries[id];
   if (!cs) return null;
   const relation = relationOf(game, id);
@@ -142,7 +145,9 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
         <dl className={styles.facts}>
           <div>
             <dt>{t('country.facts.economy')}</dt>
-            <dd>{game.nation.baseline ? currencyAmount(scenario.gdpUsd, 'USD') : gdpText(content.gdp)}</dd>
+            <dd>
+              {game.nation.baseline ? currencyAmount(scenario.gdpUsd * scale, 'USD') : gdpText(content.gdp * scale)}
+            </dd>
           </div>
           <div>
             <dt>{t('country.facts.population')}</dt>
@@ -151,7 +156,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
           <div>
             <dt>{t('country.facts.power')}</dt>
             <dd>
-              {Math.round(content.power)}{' '}
+              {Math.round(foreignPower(game.diplomacy, content))}{' '}
               <span className={views.muted}>{t('country.indiaPower', { value: Math.round(power) })}</span>
             </dd>
           </div>
@@ -168,6 +173,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
             <dd>{content.strengths.map((s) => t(`economy.sectorNames.${s}`)).join(', ')}</dd>
           </div>
         </dl>
+        <ForeignAffairs game={game} id={id} />
 
         <div>
           <div className={styles.relationRow}>
@@ -325,7 +331,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
                     </Fragment>
                   ))}
                   <span>{t('country.largestDeal')}</span>
-                  <span className={gameStyles.breakdownValue}>{formatCrore(tradeCap(id, game.nation))}</span>
+                  <span className={gameStyles.breakdownValue}>{formatCrore(currentTradeCap(game, id))}</span>
                   <span>{t('country.contractsHeld')}</span>
                   <span className={gameStyles.breakdownValue}>
                     {game.diplomacy.treaties.filter((x) => x.type === 'trade' && !x.terms.good).length}/

@@ -14,6 +14,12 @@ Choose a country in **New Game**. India keeps its original starting conditions. 
 
 The Economy screen converts GDP, debt and income to local currency at a fixed scenario rate. Budgets, orders and events share a rupee-based game ledger. Government type is descriptive. The six regions, five-year presidency and military rival list remain shared. Earlier compatible saves retain their populations and budget units. See [scenario notes](planning/Phases/phase_11_country_starts.md) for sources and balance adjustments.
 
+After the first monthly settlement, open **World** and look below the map for the **World bulletin**. Select a country in a report to see its priority, economy and defence indices, and current foreign agreements. The **Active wars** filter lists wars between foreign governments. The War overlay also shows these conflicts.
+
+Foreign governments choose local or distant partners, negotiate trade and alliances, declare rivalries and impose sanctions. A hostile pair can escalate after 60 days. Wars cost both sides output and military capacity, increase world tension and end in a year-long truce. **No wars** prevents escalation. Foreign conflicts use national indices and leave territory and the player's military fronts unchanged.
+
+An expanding economy increases the size of contracts a country can accept. Your alliances, enemies, reputation and power affect how foreign countries align. Earlier compatible saves begin these monthly decisions after loading.
+
 Open **World**, select another country and use **Diplomatic stance**.
 
 - **Form alliance** at +25 relations or higher while at peace and free of bilateral sanctions. Allies cannot attack each other. Each adds 5 to the deterrence target, up to 15 in total. Breaking an alliance costs 12 reputation and 35 relations.
@@ -22,7 +28,7 @@ Open **World**, select another country and use **Diplomatic stance**.
 
 ## Status
 
-- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v19; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
+- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v20; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
 - **Phase 7**: Sprint 7.1, the **Android app** (Capacitor), is in progress; CI builds a debug APK on every pull request. The rest of the backlog (Parliament, states, Hindi, Steam) is re-ranked after launch.
 - **v1.0.0** (tagged 2026-10-11, Phases 1-6) was never published as builds: its release run stopped on a determinism test recorded on Windows only. Installers come from the [Releases page](https://github.com/munna7862/Power/releases) from v2.0.0 on, or build them locally with `npm run dist` (see below).
 

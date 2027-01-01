@@ -1,3 +1,4 @@
+import { removeForeignNation } from '../diplomacy/autonomy';
 import { RIVAL_CONTENT } from '../content/military';
 import { RIVALS, SECTORS, UNITS, type RivalId, type TerrainId } from '../content/ids';
 import { hasTreaty, addIncident } from '../diplomacy/relations';
@@ -313,6 +314,7 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
       },
     };
     next = patchRival(next, war.rival, { annexed: true, strength: 0, readiness: 0 });
+    next = removeForeignNation(next, war.rival);
     next = dissolveTies(next, war.rival, false);
     next = addTimedModifier(
       next,

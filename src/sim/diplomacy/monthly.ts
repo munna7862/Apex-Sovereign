@@ -3,6 +3,7 @@ import type { Rng } from '../engine/rng';
 import { clamp } from '../security/unrest';
 import { appendLog } from '../state/log';
 import type { CountryState, GameState } from '../state/types';
+import { advanceWorld } from './autonomy';
 import { runFocusAi } from './ai';
 import {
   EMBASSY,
@@ -28,7 +29,13 @@ export function reputationTarget(state: Pick<GameState, 'diplomacy'>): number {
 
 /** Where world tension is heading: a calm baseline plus a push for each crisis between other countries. */
 export const tensionTarget = (state: Pick<GameState, 'diplomacy'>): number =>
-  clamp(20 + WORLD.conflictTension * state.diplomacy.conflicts.length, 0, 100);
+  clamp(
+    20 +
+      WORLD.conflictTension * state.diplomacy.conflicts.length +
+      Math.min(12, state.diplomacy.globe.links.filter((l) => l.kind === 'war').length * 2),
+    0,
+    100,
+  );
 
 /**
  * Monthly diplomacy: embassy bills, expiring deals and offers, ending crises, reputation and tension, every
@@ -96,7 +103,9 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
   }
   next = { ...next, diplomacy: { ...next.diplomacy, countries } };
 
-  // The focus nations decide what to do about India.
+  // Settle foreign output before sizing this month's offers.
+  next = advanceWorld(next);
+  // The focus nations decide how to approach the player.
   next = runFocusAi(next, rng);
 
   // The others only drift and have the odd incident.

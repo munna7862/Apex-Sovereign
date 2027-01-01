@@ -35,25 +35,25 @@ describe('determinism', () => {
       linux: { hash: string; parts: Record<string, string> };
     } = {
       win32: {
-        hash: 'af5a968e',
+        hash: '5450aeed',
         parts: {
-          economy: '340a70c3',
-          history: '19b8c0ff',
-          military: 'f1bd9f1f',
-          modifiers: '4f2b3fe4',
-          politics: '91ebeeb8',
-          security: '184f8a10',
+          economy: 'e1b354d5',
+          history: 'f914c4a0',
+          military: '808ccba9',
+          modifiers: 'e16d5ec5',
+          politics: '6c9d0291',
+          security: '34a64c6f',
         },
       },
       linux: {
-        hash: 'af5a968e',
+        hash: '5450aeed',
         parts: {
-          economy: '340a70c3',
-          history: '19b8c0ff',
-          military: 'f1bd9f1f',
-          modifiers: '4f2b3fe4',
-          politics: '91ebeeb8',
-          security: '184f8a10',
+          economy: 'e1b354d5',
+          history: 'f914c4a0',
+          military: '808ccba9',
+          modifiers: 'e16d5ec5',
+          politics: '6c9d0291',
+          security: '34a64c6f',
         },
       },
     };
