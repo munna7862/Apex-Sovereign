@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import {
   REGIONS,
+  officersForRatio,
+  splitOfficers,
   policeRatio,
   headcountRatio,
   coverageEffect,
@@ -33,6 +35,7 @@ it('funds the actual opening network and keeps GDP conversion consistent across 
     for (const effect of ['growth', 'services', 'unrest', 'hdi'] as const)
       expect(coverageEffect(game, effect)).toBeCloseTo(0);
     for (const region of REGIONS) {
+      expect(officersForRatio(game, region)).toBe(0);
       expect(policeRatio(game, region)).toBeCloseTo(1);
       expect(headcountRatio(game, region)).toBeCloseTo(1);
     }
@@ -65,4 +68,10 @@ it.each(['VAT', 'JPN', 'SGP', 'NGA', 'CHN'])('keeps the %s baseline after monthl
   expect(parsed.save.state.nation.baseline).toEqual(game.nation.baseline);
   expect(parsed.save.state.nation.population).toBeGreaterThan(game.nation.population);
   expect(advanceDays(parsed.save.state, 1)).toEqual(advanceDays(after, 1));
+});
+
+it('allocates national police recruits against the local opening force', () => {
+  expect(splitOfficers(newGame({ country: 'VAT' }), REGIONS.length)).toEqual(
+    REGIONS.map((region) => ({ region, quantity: 1 })),
+  );
 });

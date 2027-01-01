@@ -211,6 +211,7 @@ export function policeUpkeep(state: WithPolice): Record<MinistryId, number> {
 
 /** Officers a region needs to get back to (or reach) a policing ratio, at today's stations and equipment. */
 export function officersForRatio(state: WithPolice, region: RegionId, ratio = 1): number {
+  if (policeRatio(state, region) >= ratio) return 0;
   const per100k = (openingPresence(state, region) * ratio) / equipmentEffect(state.police);
   const wanted = Math.ceil((per100k * regionPopulation(state.nation.population, region)) / 1e5);
   return Math.max(0, wanted - state.police.officers[region]);
