@@ -80,7 +80,7 @@ import {
   validateWarAction,
   type PeaceTerms,
 } from '../military/war';
-import { resolvePending } from '../events/engine';
+import { choiceProblem, resolvePending } from '../events/engine';
 import { addTimedModifier, applyPolicy, POLICY_COOLDOWN_DAYS, type PolicySource } from '../politics/policy';
 import { OPERATIONS } from '../security/constants';
 import { startInvestigation, validateInvestigation } from '../security/investigations';
@@ -470,6 +470,8 @@ export function dispatch(state: GameState, command: Command): CommandResult {
       if (!pending) return fail(state, 'That decision is no longer waiting.');
       const choice = EVENT_CONTENT[pending.eventId]?.choices.find((c) => c.id === command.choiceId);
       if (!choice) return fail(state, 'That is not one of the available choices.');
+      const problem = choiceProblem(state, pending, choice);
+      if (problem) return fail(state, problem);
       if (choice.cost > state.nation.treasury) return fail(state, 'The treasury cannot cover this choice.');
       return ok(withRng(state, (rng) => resolvePending(state, pending, choice, rng, false)));
     }

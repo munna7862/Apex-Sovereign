@@ -311,6 +311,7 @@ export {
   MAX_PENDING,
   MAX_RANDOM_EVENTS_PER_MONTH,
   MAX_REPEATS,
+  choiceProblem,
   raiseEvent,
   recentFires,
   REPEAT_WINDOW_DAYS,

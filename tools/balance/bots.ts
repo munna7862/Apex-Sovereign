@@ -1,4 +1,5 @@
 import {
+  choiceProblem,
   choiceUtility,
   COUNTRY_CONTENT,
   FOCUS_IDS,
@@ -346,7 +347,7 @@ function decide(state: GameState): GameState {
     if (!def) continue;
     const thrifty = debtToGdp(next.economy) > 0.9;
     const options = def.choices
-      .filter((c) => !thrifty || c.cost <= 2500)
+      .filter((c) => (!thrifty || c.cost <= 2500) && !choiceProblem(next, pending, c))
       .map((choice) => ({ choice, value: choiceUtility(next, choice) }))
       .sort((a, b) => b.value - a.value);
     const best = options[0];

@@ -1,5 +1,7 @@
 import { it, expect } from 'vitest';
 import {
+  raiseEvent,
+  pendingView,
   PLAYABLE_COUNTRIES,
   advanceDays,
   dispatch,
@@ -68,4 +70,32 @@ it('blocks war with the player and allies, and ends friendly deals on declaring 
   expect(hasTreaty(enemy, 'JPN', 'embassy')).toBe(false);
   const neutral = act(enemy, { type: 'BREAK_TREATY', treatyId: enemy.diplomacy.treaties[0]!.id });
   expect(hasTreaty(neutral, 'JPN', 'enemy')).toBe(false);
+});
+
+it('shows and applies the same foreign relation when playing as the original target', () => {
+  const state = raiseEvent(newGame({ country: 'MMR' }), 'maritime-incident-south');
+  const pending = state.events.pending[0]!;
+  const choice = pendingView(state, pending)!.choices.find((c) => c.choice.id === 'negotiate')!;
+  expect(choice.lines.some((line) => line.text.includes('India'))).toBe(true);
+  const next = act(state, { type: 'RESOLVE_EVENT', pendingId: pending.id, choiceId: 'negotiate' });
+  expect(relationOf(next, 'IND')).toBe(relationOf(state, 'IND') + 3);
+});
+
+it('rechecks a summit invitation after declaring its host an enemy', () => {
+  const state = raiseEvent(newGame(), 'summit-invitation', null, 'JPN');
+  const enemy = act(state, { type: 'SET_ALIGNMENT', country: 'JPN', kind: 'enemy' });
+  const pending = enemy.events.pending[0]!;
+  expect(pendingView(enemy, pending)!.choices.find((c) => c.choice.id === 'attend')?.problem).toMatch(/rivalry/);
+  const result = dispatch(enemy, { type: 'RESOLVE_EVENT', pendingId: pending.id, choiceId: 'attend' });
+  expect(result.ok).toBe(false);
+  expect(result.state).toBe(enemy);
+  expect(act(enemy, { type: 'RESOLVE_EVENT', pendingId: pending.id, choiceId: 'decline' }).events.pending).toHaveLength(
+    0,
+  );
+});
+
+it('keeps a declared rivalry when war starts', () => {
+  const enemy = act(newGame(), { type: 'SET_ALIGNMENT', country: 'LKA', kind: 'enemy' });
+  const war = act(enemy, { type: 'DECLARE_WAR', rival: 'LKA' });
+  expect(hasTreaty(war, 'LKA', 'enemy')).toBe(true);
 });

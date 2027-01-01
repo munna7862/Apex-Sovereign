@@ -440,16 +440,16 @@ export function breakTreatiesForWar(state: GameState, id: CountryId): GameState 
 
 /**
  * Ends India's ties with a country through no fault of India's: no reputation or goodwill penalty. Used when
- * the country attacks India (its contracts, pact and embassy end; sanctions stay) and when India annexes it
+ * the country attacks India (its contracts, pact and embassy end; sanctions and rivalries stay) and when India annexes it
  * (everything ends). Its pending offers lapse either way.
  */
-export function dissolveTies(state: GameState, id: CountryId, keepSanctions: boolean): GameState {
+export function dissolveTies(state: GameState, id: CountryId, atWar: boolean): GameState {
   let next: GameState = {
     ...state,
     diplomacy: { ...state.diplomacy, offers: state.diplomacy.offers.filter((o) => o.from !== id) },
   };
   for (const t of treatiesWith(next, id)) {
-    if (keepSanctions && t.type === 'sanctions') continue;
+    if (atWar && (t.type === 'sanctions' || t.type === 'enemy')) continue;
     next = endTreaty(next, t.id);
   }
   return next;

@@ -16,6 +16,12 @@ import { DIFFICULTY_RULES } from '../state/difficulty';
 import { DIFFICULTIES, type Difficulty, type GameState } from '../state/types';
 import { receive } from '../finance/receipts';
 
+// Fixed military incidents describe an India–rival pair. Reverse that pair when playing as the rival.
+export function eventPartner(state: GameState, fixed: string | undefined, ref: string | null) {
+  if (fixed === state.diplomacy.player) return 'IND';
+  return fixed ?? ref;
+}
+
 /** How often events happen and how hard their harm lands, by difficulty (see state/difficulty.ts). */
 export const EVENT_DIFFICULTY: Record<Difficulty, { frequency: number; severity: number }> = Object.fromEntries(
   DIFFICULTIES.map((d) => [
@@ -156,7 +162,7 @@ export function applyEffect(state: GameState, effect: EventEffect, ctx: EffectCo
     case 'morale':
       return patchMilitary(state, { morale: clamp(state.military.morale + effect.delta * severity, 0, 100) });
     case 'relation': {
-      const country = effect.country ?? ctx.ref;
+      const country = eventPartner(state, effect.country, ctx.ref);
       return country && isCountryId(country) ? adjustCountryRelation(state, country, effect.delta * severity) : state;
     }
     case 'worldRelation': {

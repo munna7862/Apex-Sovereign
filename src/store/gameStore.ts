@@ -219,7 +219,15 @@ export function createGameStore(storage: SaveStorage, shell: Shell = browserShel
           set({ notice: { tone: 'error', text: parsed.error } });
           return false;
         }
-        set({ game: parsed.save.state, screen: 'game', speed: 0, view: 'dashboard', notice: null, decisionId: null });
+        set({
+          game: parsed.save.state,
+          screen: 'game',
+          speed: 0,
+          view: 'dashboard',
+          notice: null,
+          decisionId: null,
+          country: null,
+        });
         return true;
       },
 

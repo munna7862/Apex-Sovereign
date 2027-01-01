@@ -26,14 +26,14 @@ export function DecisionModal() {
         {view.daysLeft > 0 ? t('decision.deadline', { count: view.daysLeft }) : t('decision.expiresToday')}
       </p>
       <div className={styles.choices}>
-        {view.choices.map(({ choice, lines }) => (
+        {view.choices.map(({ choice, lines, problem }) => (
           <div key={choice.id} className={styles.choice}>
             <div>
               <div className={styles.personName}>
                 {choice.label}
                 {choice.default && <span className={styles.tag}> {t('decision.default')}</span>}
               </div>
-              <div className={styles.muted}>{choice.description}</div>
+              <div className={styles.muted}>{problem ?? choice.description}</div>
               <ul className={styles.effects} aria-label={t('decision.effectsOf', { choice: choice.label })}>
                 {choice.cost > 0 && <li data-tone="bad">{t('decision.costs', { cost: formatCrore(choice.cost) })}</li>}
                 {lines.map((l, i) => (
@@ -46,7 +46,7 @@ export function DecisionModal() {
             <Button
               variant={choice.default ? 'secondary' : 'primary'}
               aria-label={t('decision.chooseLabel', { choice: choice.label })}
-              disabled={choice.cost > game.nation.treasury}
+              disabled={!!problem || choice.cost > game.nation.treasury}
               onClick={() => choose(choice.id)}
             >
               {t('decision.choose')}
