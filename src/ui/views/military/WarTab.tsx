@@ -8,6 +8,7 @@ import {
   militaryStrength,
   reparationsFor,
   RIVAL_CONTENT,
+  hasTreaty,
   RIVALS,
   WAR,
   warScore,
@@ -175,6 +176,7 @@ export function WarTab({ game }: { game: GameState }) {
   const noWars = game.meta.options.noWars;
 
   const cannotDeclare = (id: RivalId): string | null => {
+    if (hasTreaty(game, id, 'alliance')) return t('country.endAlliance');
     if (noWars) return t('war.block.noWars');
     if (military.rivals[id].annexed) return t('war.block.annexed');
     if (atWarWith(game, id)) return t('war.block.atWar');
@@ -208,7 +210,7 @@ export function WarTab({ game }: { game: GameState }) {
               </tr>
             </thead>
             <tbody>
-              {RIVALS.map((id) => {
+              {RIVALS.filter((id) => id !== game.diplomacy.player).map((id) => {
                 const content = RIVAL_CONTENT[id];
                 const block = cannotDeclare(id);
                 return (

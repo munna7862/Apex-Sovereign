@@ -222,3 +222,18 @@ test.describe('Phase 5 screenshots', () => {
     await page.screenshot({ path: 'docs/screenshots/phase-5/diplomacy.png', fullPage: true });
   });
 });
+
+test('govern Japan and manage ties with India', async ({ page }) => {
+  await openFresh(page);
+  await startGame(page, 'Aki', 'Normal', { country: 'JPN' });
+  await openView(page, 'World');
+  await findCountry(page, 'India');
+  const panel = page.getByTestId('country-panel');
+  await expect(panel).toContainText('Relation with Japan');
+  await panel.getByRole('button', { name: 'Form alliance' }).click();
+  await panel.getByRole('button', { name: 'End alliance with India' }).click();
+  await panel.getByRole('button', { name: 'Declare enemy' }).click();
+  await panel.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await openView(page, 'Diplomacy');
+  await expect(page.getByTestId('treaty-enemy-IND')).toContainText('India');
+});

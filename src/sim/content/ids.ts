@@ -233,7 +233,7 @@ export const COUNTRY_PICKS = ['any', 'neighbour', 'focus', 'rival', 'friend', 'h
 export type CountryPick = (typeof COUNTRY_PICKS)[number];
 
 /** Kinds of treaty and measure between India and another country. */
-export const TREATY_TYPES = ['trade', 'nonAggression', 'embassy', 'sanctions'] as const;
+export const TREATY_TYPES = ['trade', 'nonAggression', 'embassy', 'sanctions', 'alliance', 'enemy'] as const;
 export type TreatyType = (typeof TREATY_TYPES)[number];
 
 /** The ways a country can feel about India: why a relation is where it is. */
@@ -243,6 +243,7 @@ export const RELATION_DRIVERS = [
   'trade',
   'embassy',
   'pact',
+  'alignment',
   'sanctions',
   'reputation',
   'incidents',

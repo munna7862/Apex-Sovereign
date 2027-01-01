@@ -127,7 +127,7 @@
       },
       "counterIntel": {
         "label": "Counter-intelligence",
-        "summary": "Hunts foreign spies for four months: rival operations against India are far more likely to be caught."
+        "summary": "Hunts foreign spies for four months: rival operations against {{nation}} are far more likely to be caught."
       }
     },
     "running_one": "{{name}}: {{count}} day",
@@ -150,9 +150,9 @@
   "war": {
     "odds": {
       "undefended": "Undefended",
-      "favour": "Odds favour India",
+      "favour": "Odds favour {{nation}}",
       "even": "Evenly matched",
-      "against": "Odds against India",
+      "against": "Odds against {{nation}}",
       "unknown": "Odds unknown: run recon"
     },
     "army": {
@@ -162,12 +162,12 @@
     },
     "with": "War with {{country}}",
     "started": "({{by}} · day {{day}})",
-    "byIndia": "declared by India",
+    "byIndia": "declared by {{nation}}",
     "byThem": "they attacked",
     "trend": {
       "capitulated": "Enemy capitulated",
-      "advancing": "India advancing",
-      "fallingBack": "India falling back",
+      "advancing": "{{nation}} advancing",
+      "fallingBack": "{{nation}} falling back",
       "stalemate": "Stalemate"
     },
     "score": "War score",
@@ -183,7 +183,7 @@
     "frontProgress": "{{front}} progress",
     "weariness": "War weariness",
     "enemyArmy": "Enemy army (intelligence estimate): {{army}}",
-    "losses": "Casualties so far: India {{india}}, enemy {{enemy}}. Equipment lost: {{equipment}} units. War costs about {{cost}} a day and weighs on approval and growth.",
+    "losses": "Casualties so far: {{nation}} {{india}}, enemy {{enemy}}. Equipment lost: {{equipment}} units. War costs about {{cost}} a day and weighs on approval and growth.",
     "dailyReport": "Daily report",
     "dailyReportHeading": "Daily report:",
     "capitulated_one": "{{country}} has capitulated. Choose the terms of peace ({{count}} day left; reparations apply by default).",
@@ -202,12 +202,12 @@
       "mobilisation": "Cannot afford mobilisation"
     },
     "peace": "At peace",
-    "peaceNote": "India is not at war. A rival may attack if your deterrence is weak; you can also declare war yourself, but voters dislike wars of choice.",
-    "peaceNoWars": "Wars are switched off for this game (New Game options): no country will attack India, and India cannot declare war.",
+    "peaceNote": "{{nation}} is not at war. A rival may attack if your deterrence is weak; you can also declare war yourself, but voters dislike wars of choice.",
+    "peaceNoWars": "Wars are switched off for this game (New Game options): no country will attack {{nation}}, and {{nation}} cannot declare war.",
     "declare": "Declare war",
     "declareNote": "Declaring war costs {{cost}} to mobilise, hurts approval for four months and sours relations with every other country. Fighting costs money and lives every day.",
     "theirArmy": "Their army",
-    "versus": "{{army}} vs India {{india}}",
+    "versus": "{{army}} vs {{nation}} {{india}}",
     "declareOn": "Declare war on {{country}}",
     "past": "Past wars",
     "noPast": "No wars fought yet.",
@@ -224,8 +224,8 @@
       "mobilisation": "Mobilisation costs {{cost}}",
       "approval": "Approval −5 for four months, plus war weariness as the fighting drags on",
       "relations": "Relations with every other country fall",
-      "strength": "India’s strength {{india}} against their {{low}}–{{high}}",
-      "strengthUnknown": "India’s strength {{india}} against their unknown army (run recon first)"
+      "strength": "{{nation}}’s strength {{india}} against their {{low}}–{{high}}",
+      "strengthUnknown": "{{nation}}’s strength {{india}} against their unknown army (run recon first)"
     },
     "notNow": "Not now"
   },
@@ -253,17 +253,17 @@
     "doctrines": {
       "noFirstUse": {
         "label": "No First Use",
-        "text": "India will never use nuclear weapons first. Keeps the world and voters calm; a first strike is not possible."
+        "text": "{{nation}} will never use nuclear weapons first. Keeps the world and voters calm; a first strike is not possible."
       },
       "firstUse": {
         "label": "First use reserved",
-        "text": "India reserves the right to strike first. Deterrence rises about 15%, but approval and relations with every neighbour fall."
+        "text": "{{nation}} reserves the right to strike first. Deterrence rises about 15%, but approval and relations with every neighbour fall."
       }
     },
     "use": "Use of nuclear weapons",
     "useNote": "A nuclear strike destroys most of an enemy army and wins the war, and it also brings near-certain global sanctions for five years, a collapse in approval, unrest at home and hostile neighbours. On Hard difficulty it ends your presidency.",
     "onlyInWar": "Only available during a war.",
-    "noWarheads": "India has no warheads.",
+    "noWarheads": "{{nation}} has no warheads.",
     "changeDoctrine": "Doctrine is No First Use: change it above before a first strike can be ordered.",
     "strikeAgainst": "Use nuclear weapon against {{country}}",
     "confirmTitle": "Order a nuclear strike?",

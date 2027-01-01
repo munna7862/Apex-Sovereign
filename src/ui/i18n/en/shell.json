@@ -23,8 +23,9 @@
   },
   "menu": {
     "eyebrow": "India",
+    "world": "World strategy",
     "title": "Apex Sovereign",
-    "tagline": "You are the President. Every rupee, minister and crisis is your call.",
+    "tagline": "Choose a country, govern for five years and face the voters.",
     "label": "Main menu",
     "newGame": "New Game",
     "continue": "Continue",
@@ -40,6 +41,9 @@
     "hard": { "title": "Hard", "text": "Thin reserves, frequent crises, restless neighbours." }
   },
   "newGame": {
+    "country": "Country",
+    "profile": "{{region}} · World power {{power}}/100",
+    "scenario": "Annual growth gains 0.5 percentage points in {{sectors}}. This scenario shares the standard population, rupee budget and military roster. You can change the suggested ideology below.",
     "eyebrow": "New term",
     "title": "Take the oath",
     "name": "President's name",
@@ -57,11 +61,11 @@
       },
       "regions": {
         "title": "Regional play",
-        "text": "Build schools, power and police region by region. Switch off to run one India: orders go wherever they are needed most."
+        "text": "Build schools, power and police region by region. Switch off to govern nationally: orders go wherever they are needed most."
       },
       "noWars": {
         "title": "No wars",
-        "text": "No country goes to war with India, and India cannot declare war."
+        "text": "Neither side can declare war."
       },
       "noRiots": {
         "title": "No riots",
@@ -109,7 +113,7 @@
     "loadTitle": "Load game",
     "autosave": "Autosave",
     "slot": "Slot {{n}}",
-    "meta": "{{president}} · {{date}} · {{difficulty}} · saved {{saved}}",
+    "meta": "{{country}} · {{president}} · {{date}} · {{difficulty}} · saved {{saved}}",
     "empty": "Empty",
     "saveTo": "Save to {{slot}}",
     "loadFrom": "Load {{slot}}",

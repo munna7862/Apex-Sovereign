@@ -262,7 +262,7 @@ function Loans({ game }: { game: GameState }) {
   const [years, setYears] = useState(3);
   const rate = loanRate(game, lender, years);
   const problem = validateLoan(game, lender, amount, years);
-  const lenders: LoanLender[] = [INTL_LENDER, ...LENDERS];
+  const lenders: LoanLender[] = [INTL_LENDER, ...LENDERS.filter((id) => id !== game.diplomacy.player)];
   return (
     <Panel title={t('finance.loans')} className={gameStyles.span6}>
       <p className={styles.note}>{t('finance.loansNote')}</p>

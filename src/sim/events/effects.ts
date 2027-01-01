@@ -1,6 +1,6 @@
 import type { EffectScale, EventEffect } from '../content/events';
 import { REGIONS, type RegionId } from '../content/ids';
-import { COUNTRY_LIST, isCountryId } from '../content/world';
+import { foreignCountries, nearby, isCountryId } from '../content/world';
 import { PACT_YEARS } from '../diplomacy/constants';
 import { adjustRelation as adjustCountryRelation, hasTreaty } from '../diplomacy/relations';
 import { adjustReputation, signTreaty } from '../diplomacy/treaties';
@@ -13,8 +13,14 @@ import { patchMilitary } from '../military/forces';
 import { launchOperation } from '../security/operations';
 import { clamp, unrestCeiling } from '../security/unrest';
 import { DIFFICULTY_RULES } from '../state/difficulty';
-import { DIFFICULTIES, INDIA, type Difficulty, type GameState } from '../state/types';
+import { DIFFICULTIES, type Difficulty, type GameState } from '../state/types';
 import { receive } from '../finance/receipts';
+
+// Fixed military incidents describe an India–rival pair. Reverse that pair when playing as the rival.
+export function eventPartner(state: GameState, fixed: string | undefined, ref: string | null) {
+  if (fixed === state.diplomacy.player) return 'IND';
+  return fixed ?? ref;
+}
 
 /** How often events happen and how hard their harm lands, by difficulty (see state/difficulty.ts). */
 export const EVENT_DIFFICULTY: Record<Difficulty, { frequency: number; severity: number }> = Object.fromEntries(
@@ -156,15 +162,15 @@ export function applyEffect(state: GameState, effect: EventEffect, ctx: EffectCo
     case 'morale':
       return patchMilitary(state, { morale: clamp(state.military.morale + effect.delta * severity, 0, 100) });
     case 'relation': {
-      const country = effect.country ?? ctx.ref;
+      const country = eventPartner(state, effect.country, ctx.ref);
       return country && isCountryId(country) ? adjustCountryRelation(state, country, effect.delta * severity) : state;
     }
     case 'worldRelation': {
       const delta = effect.delta * severity;
       const countries = { ...state.diplomacy.countries };
-      for (const c of COUNTRY_LIST) {
+      for (const c of foreignCountries(state)) {
         if (effect.scope === 'focus' && !c.focus) continue;
-        if (effect.scope === 'neighbours' && !c.neighbour) continue;
+        if (effect.scope === 'neighbours' && !nearby(state.diplomacy.player, c)) continue;
         const current = countries[c.id];
         if (current) countries[c.id] = { ...current, relation: clamp(current.relation + delta, -100, 100) };
       }
@@ -184,11 +190,18 @@ export function applyEffect(state: GameState, effect: EventEffect, ctx: EffectCo
       return startConflict(state, ctx.ref, effect.days, ctx.rng);
     case 'treaty': {
       const country = ctx.ref;
-      if (!country || !isCountryId(country) || hasTreaty(state, country, effect.kind)) return state;
+      if (
+        !country ||
+        country === state.diplomacy.player ||
+        !isCountryId(country) ||
+        hasTreaty(state, country, effect.kind)
+      )
+        return state;
+      if (hasTreaty(state, country, 'enemy')) return state;
       if (effect.kind === 'embassy' && state.diplomacy.countries[country]?.embassy) return state;
       const years =
         effect.kind === 'nonAggression' ? effect.years || PACT_YEARS : effect.kind === 'embassy' ? null : effect.years;
-      return signTreaty(state, { type: effect.kind, parties: [INDIA, country], years });
+      return signTreaty(state, { type: effect.kind, parties: [state.diplomacy.player, country], years });
     }
     case 'corruption':
       return {

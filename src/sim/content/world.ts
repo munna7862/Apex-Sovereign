@@ -55,14 +55,30 @@ if (!parsed.success) {
 
 /** Every country, sorted by id (the order the monthly systems visit them in, which keeps games deterministic). */
 export const COUNTRY_LIST: readonly CountryContent[] = parsed.data;
+const india = countrySchema.parse({
+  id: 'IND',
+  name: 'India',
+  continent: 'Asia',
+  subregion: 'Southern Asia',
+  gdp: 3900,
+  population: 1441.7,
+  power: 75,
+  outlook: 'liberalism',
+  aggression: 35,
+  relation: 0,
+  strengths: ['services', 'tech'],
+  focus: true,
+  neighbour: false,
+});
+export const PLAYABLE_COUNTRIES: readonly CountryContent[] = [...COUNTRY_LIST, india];
 export const COUNTRY_CONTENT: Readonly<Record<CountryId, CountryContent>> = Object.fromEntries(
-  COUNTRY_LIST.map((c) => [c.id, c]),
+  PLAYABLE_COUNTRIES.map((c) => [c.id, c]),
 );
 export const COUNTRY_IDS: readonly CountryId[] = COUNTRY_LIST.map((c) => c.id);
 export const FOCUS_IDS: readonly CountryId[] = COUNTRY_LIST.filter((c) => c.focus).map((c) => c.id);
 
 if (new Set(COUNTRY_IDS).size !== COUNTRY_IDS.length) throw new Error('content/countries.json: duplicate ids');
-if (COUNTRY_CONTENT['IND']) throw new Error('content/countries.json: India is the player, not a country in the list');
+if (COUNTRY_IDS.includes('IND')) throw new Error('Duplicate profile for India');
 for (const id of RIVALS) {
   if (!COUNTRY_CONTENT[id]?.focus) throw new Error(`content/countries.json: rival ${id} must be a focus nation`);
 }
@@ -70,4 +86,26 @@ if (FOCUS_IDS.length < 15 || FOCUS_IDS.length > 25) {
   throw new Error(`content/countries.json: expected about 20 focus nations, found ${FOCUS_IDS.length}`);
 }
 
-export const isCountryId = (id: string): boolean => id in COUNTRY_CONTENT;
+export const isCountryId = (id: string): boolean => Object.hasOwn(COUNTRY_CONTENT, id);
+
+type World = { diplomacy: { player: CountryId } };
+export const foreignCountries = ({ diplomacy: { player } }: World) =>
+  player === 'IND' ? COUNTRY_LIST : PLAYABLE_COUNTRIES.filter((c) => c.id !== player);
+export const focusCountries = (state: World) =>
+  state.diplomacy.player === 'IND'
+    ? FOCUS_IDS
+    : foreignCountries(state)
+        .filter((c) => c.focus)
+        .map((c) => c.id);
+
+// Preserve the authored India pairs. Elsewhere use regional proximity and outlook as a scenario baseline.
+export function nearby(player: CountryId, c: CountryContent) {
+  const home = COUNTRY_CONTENT[player]!;
+  return player === 'IND' ? c.neighbour : c.id === 'IND' ? home.neighbour : home.subregion === c.subregion;
+}
+export function baseRelation(player: CountryId, c: CountryContent) {
+  const home = COUNTRY_CONTENT[player]!;
+  if (player === 'IND') return c.relation;
+  if (c.id === 'IND') return home.relation;
+  return (nearby(player, c) ? 12 : 0) + (home.outlook === c.outlook ? 15 : 0) + Math.round((35 - c.aggression) / 3);
+}

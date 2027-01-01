@@ -311,6 +311,7 @@ export {
   MAX_PENDING,
   MAX_RANDOM_EVENTS_PER_MONTH,
   MAX_REPEATS,
+  choiceProblem,
   raiseEvent,
   recentFires,
   REPEAT_WINDOW_DAYS,
@@ -414,7 +415,17 @@ export { nuclearDeterrence, nuclearStage, programStarted, type NuclearStage } fr
 export { openingMilitary } from './military/opening';
 /** For debug hooks and tests: a rival declares war on India. */
 export { startWar } from './military/war';
-export { COUNTRY_CONTENT, COUNTRY_LIST, COUNTRY_IDS, FOCUS_IDS, type CountryContent } from './content/world';
+export {
+  PLAYABLE_COUNTRIES,
+  foreignCountries,
+  focusCountries,
+  nearby,
+  COUNTRY_CONTENT,
+  COUNTRY_LIST,
+  COUNTRY_IDS,
+  FOCUS_IDS,
+  type CountryContent,
+} from './content/world';
 export {
   AID,
   AID_COOLDOWN,
@@ -461,6 +472,7 @@ export {
   validateEmbassy,
   validateLift,
   validateOffer,
+  validateAlignment,
   validatePact,
   validateSanctions,
   validateTrade,

@@ -7,14 +7,7 @@ import { groupIndian } from '../engine/numberFormat';
 import type { Rng } from '../engine/rng';
 import { surplus } from '../industry/flows';
 import { appendLog } from '../state/log';
-import {
-  INDIA,
-  type ContractDelivery,
-  type GameState,
-  type TradeBan,
-  type TradeControl,
-  type Treaty,
-} from '../state/types';
+import { type ContractDelivery, type GameState, type TradeBan, type TradeControl, type Treaty } from '../state/types';
 import {
   MAX_CONTRACT_YEARS,
   MAX_SUPPLY_CONTRACTS,
@@ -258,7 +251,7 @@ export function validateContract(
   if (!Number.isInteger(years) || years < 1 || years > MAX_CONTRACT_YEARS)
     return `A contract runs 1 to ${MAX_CONTRACT_YEARS} years.`;
   if (supplyContracts(state).length >= MAX_SUPPLY_CONTRACTS)
-    return `India can hold at most ${MAX_SUPPLY_CONTRACTS} supply contracts.`;
+    return `${state.nation.name} can hold at most ${MAX_SUPPLY_CONTRACTS} supply contracts.`;
   if (supplyContracts(state).some((t) => t.parties.includes(partner) && t.terms.good === good)) {
     return `There is already a ${GOOD_CONTENT[good].name.toLowerCase()} contract with ${name(partner)}.`;
   }
@@ -266,7 +259,7 @@ export function validateContract(
   if (side === 'sell') {
     const spare = spareForContracts(state, good);
     if (quantity > spare + 1e-9)
-      return `India has only ${fmt(spare)} ${GOOD_CONTENT[good].unit} of spare ${GOOD_CONTENT[good].name.toLowerCase()} a month for new contracts; the rest keeps the country supplied or is already promised.`;
+      return `${state.nation.name} has only ${fmt(spare)} ${GOOD_CONTENT[good].unit} of spare ${GOOD_CONTENT[good].name.toLowerCase()} a month for new contracts; the rest keeps the country supplied or is already promised.`;
   }
   return null;
 }
@@ -294,7 +287,7 @@ export function signContract(
   const price = partnerPrice(state, partner, good, side);
   const next = signTreaty(state, {
     type: 'trade',
-    parties: [INDIA, partner],
+    parties: [state.diplomacy.player, partner],
     years,
     terms: { good, side, quantity, price },
   });
@@ -302,7 +295,7 @@ export function signContract(
     severity: 'good',
     category: 'diplomacy',
     title: `Supply contract with ${name(partner)}`,
-    body: `For ${years} year${years === 1 ? '' : 's'}, India ${side === 'sell' ? 'sells' : 'buys'} ${units(good, quantity)} a month at ₹${fmt(price)} crore per ${GOOD_CONTENT[good].unit}.`,
+    body: `For ${years} year${years === 1 ? '' : 's'}, ${state.nation.name} ${side === 'sell' ? 'sells' : 'buys'} ${units(good, quantity)} a month at ₹${fmt(price)} crore per ${GOOD_CONTENT[good].unit}.`,
   });
 }
 
@@ -317,7 +310,7 @@ export function deliverContracts(state: GameState): GameState {
   for (const t of supplyContracts(state)) {
     const { good, side, quantity, price } = t.terms;
     if (!good || !side || !quantity || price === undefined) continue;
-    const partner = t.parties[0] === INDIA ? t.parties[1] : t.parties[0];
+    const partner = t.parties[0] === state.diplomacy.player ? t.parties[1] : t.parties[0];
     let delivered = 0;
     let value = 0;
     if (side === 'sell') {
@@ -346,7 +339,7 @@ export function deliverContracts(state: GameState): GameState {
       severity: 'warning',
       category: 'diplomacy',
       title: short.length === 1 ? 'A supply contract fell short' : `${short.length} supply contracts fell short`,
-      body: `This month: ${short.join('; ')}. Each partner left short thinks a little less of India. Build plants for a surplus, or end the contract on the Diplomacy screen.`,
+      body: `This month: ${short.join('; ')}. Each partner left short thinks a little less of ${state.nation.name}. Build plants for a surplus, or end the contract on the Diplomacy screen.`,
     });
   return next;
 }

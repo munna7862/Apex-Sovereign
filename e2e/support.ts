@@ -32,10 +32,18 @@ export async function startGame(
   page: Page,
   name = 'Asha Rao',
   difficulty = 'Normal',
-  options: { tutorial?: boolean; noWars?: boolean; noRiots?: boolean; regions?: boolean; calmMonths?: boolean } = {},
+  options: {
+    country?: string;
+    tutorial?: boolean;
+    noWars?: boolean;
+    noRiots?: boolean;
+    regions?: boolean;
+    calmMonths?: boolean;
+  } = {},
 ): Promise<void> {
   await page.getByRole('button', { name: 'New Game' }).click();
   await page.getByLabel("President's name").fill(name);
+  if (options.country) await page.getByLabel('Country', { exact: true }).selectOption(options.country);
   await page.getByRole('radio', { name: new RegExp(difficulty) }).check();
   await page.getByRole('checkbox', { name: /Guided tutorial/ }).setChecked(options.tutorial ?? false);
   await page.getByRole('checkbox', { name: /Regional play/ }).setChecked(options.regions ?? true);

@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  PLAYABLE_COUNTRIES,
+  COUNTRY_CONTENT,
   DEFAULT_IDEOLOGY,
   DEFAULT_STRATEGY,
   DIFFICULTIES,
@@ -22,6 +24,7 @@ import { formatCrore } from '../format';
 import { useTutorial } from '../tutorial/tutorialStore';
 import styles from './screens.module.css';
 
+const countries = [...PLAYABLE_COUNTRIES].sort((a, b) => a.name.localeCompare(b.name));
 const OPTION_IDS = [
   'tutorial',
   'regions',
@@ -33,6 +36,8 @@ const OPTION_IDS = [
 export function NewGame() {
   const { t } = useTranslation();
   const tutorialSeen = useSettings((s) => s.tutorialSeen);
+  const [country, setCountry] = useState('IND');
+  const home = COUNTRY_CONTENT[country]!;
   const [name, setName] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('normal');
   const [ideology, setIdeology] = useState<IdeologyId>(DEFAULT_IDEOLOGY);
@@ -47,7 +52,7 @@ export function NewGame() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    gameStore.getState().startNewGame({ presidentName: name, difficulty, ideology, strategy, options });
+    gameStore.getState().startNewGame({ country, presidentName: name, difficulty, ideology, strategy, options });
     if (options.tutorial) useTutorial.getState().start();
   };
 
@@ -59,6 +64,32 @@ export function NewGame() {
           <h1 className={styles.title}>{t('newGame.title')}</h1>
         </div>
 
+        <div className={styles.field}>
+          <label className={styles.fieldLabel} htmlFor="player-country">
+            {t('newGame.country')}
+          </label>
+          <select
+            id="player-country"
+            className={styles.input}
+            value={country}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setIdeology(COUNTRY_CONTENT[e.target.value]!.outlook);
+            }}
+          >
+            {countries.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <span className={styles.hint}>{t('newGame.profile', { region: home.subregion, power: home.power })}</span>
+          {country !== 'IND' && (
+            <span className={styles.hint}>
+              {t('newGame.scenario', { sectors: home.strengths.map((s) => t(`economy.sectorNames.${s}`)).join(', ') })}
+            </span>
+          )}
+        </div>
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{t('newGame.name')}</span>
           <input

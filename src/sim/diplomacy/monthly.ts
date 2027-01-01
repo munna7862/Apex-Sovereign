@@ -1,4 +1,4 @@
-import { COUNTRY_CONTENT, COUNTRY_LIST } from '../content/world';
+import { COUNTRY_CONTENT, foreignCountries, nearby } from '../content/world';
 import type { Rng } from '../engine/rng';
 import { clamp } from '../security/unrest';
 import { appendLog } from '../state/log';
@@ -46,7 +46,7 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
 
   // Treaties and measures that have run their course.
   for (const t of next.diplomacy.treaties.filter((x) => x.endTick !== null && x.endTick <= tick)) {
-    const partner = COUNTRY_CONTENT[partnerOf(t)]?.name ?? partnerOf(t);
+    const partner = COUNTRY_CONTENT[partnerOf(t, state.diplomacy.player)]?.name ?? partnerOf(t, state.diplomacy.player);
     next = endTreaty(next, t.id);
     next = appendLog(next, {
       severity: 'info',
@@ -59,7 +59,7 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
             : `Pact with ${partner} has expired`,
       body:
         t.type === 'sanctions'
-          ? `The measures against India ended on schedule.`
+          ? `The measures against ${state.nation.name} ended on schedule.`
           : `The term of the agreement is over. Propose a new one on the Diplomacy screen if you want to continue.`,
     });
   }
@@ -84,7 +84,7 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
 
   // Every relation drifts toward its target; incidents fade.
   const countries: Record<string, CountryState> = {};
-  for (const c of COUNTRY_LIST) {
+  for (const c of foreignCountries(state)) {
     const current = next.diplomacy.countries[c.id] as CountryState;
     const target = relationTarget(next, c.id);
     const incidents = current.incidents * INCIDENT_DECAY;
@@ -102,7 +102,7 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
   // The others only drift and have the odd incident.
   const notable: { id: string; worse: boolean }[] = [];
   const moved: Record<string, CountryState> = { ...next.diplomacy.countries };
-  for (const c of COUNTRY_LIST) {
+  for (const c of foreignCountries(state)) {
     if (c.focus || !rng.chance(WORLD.incidentChance)) continue;
     const delta = rng.range(-6, 4);
     const current = moved[c.id] as CountryState;
@@ -111,7 +111,8 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
       relation: clamp(current.relation + delta, -100, 100),
       incidents: delta < 0 ? clamp(current.incidents - delta, 0, 100) : current.incidents,
     };
-    if ((c.power >= 30 || c.neighbour) && Math.abs(delta) >= 3) notable.push({ id: c.id, worse: delta < 0 });
+    if ((c.power >= 30 || nearby(state.diplomacy.player, c)) && Math.abs(delta) >= 3)
+      notable.push({ id: c.id, worse: delta < 0 });
   }
   next = { ...next, diplomacy: { ...next.diplomacy, countries: moved } };
   for (const n of notable.slice(0, WORLD.maxIncidentLogs)) next = logIncident(next, n.id, n.worse);

@@ -26,6 +26,8 @@ import {
   validateAid,
   validateEmbassy,
   validateLift,
+  nearby,
+  validateAlignment,
   validatePact,
   validateSanctions,
   validateTrade,
@@ -68,7 +70,7 @@ const strengthText = (view: ReturnType<typeof strengthView>): string => {
   }
 };
 
-function treatyText(treaty: Treaty, now: number): string {
+function treatyText(treaty: Treaty, now: number, player: string): string {
   const base =
     treaty.type === 'trade' && treaty.terms.good
       ? contractTerms(treaty)
@@ -78,7 +80,9 @@ function treatyText(treaty: Treaty, now: number): string {
             value: formatCrore(treaty.terms.value ?? 0),
           })
         : treaty.type === 'sanctions'
-          ? translate(treaty.parties[0] === 'IND' ? 'country.treaty.indiaSanctions' : 'country.treaty.sanctionsOnIndia')
+          ? translate(
+              treaty.parties[0] === player ? 'country.treaty.indiaSanctions' : 'country.treaty.sanctionsOnIndia',
+            )
           : translate(`country.treaty.${treaty.type}`);
   return treaty.endTick === null
     ? base
@@ -94,7 +98,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
   const [sector, setSector] = useState<SectorId>('tech');
   const [size, setSize] = useState<TradeSize>('small');
   const [years, setYears] = useState<number>(3);
-  const [confirm, setConfirm] = useState<'sanctions' | null>(null);
+  const [confirm, setConfirm] = useState<'sanctions' | 'enemy' | null>(null);
   const [result, setResult] = useState<string | null>(null);
   if (!content) return null;
 
@@ -110,6 +114,9 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
   if (!cs) return null;
   const relation = relationOf(game, id);
   const treaties = treatiesWith(game, id);
+  const alignment = treaties.find((tr) => tr.type === 'enemy' || tr.type === 'alliance');
+  const allianceProblem = validateAlignment(game, id, 'alliance');
+  const enemyProblem = validateAlignment(game, id, 'enemy');
   const sizes = tradeSizesFor(game, id);
   const chosen = sizes.find((s) => s.size === size) ?? sizes[0];
   const odds = chosen ? tradeAcceptance(game, id, sector, chosen.value) : null;
@@ -126,7 +133,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
       <div className={styles.stack} data-testid="country-panel" data-country={id}>
         <p className={views.muted}>
           {t('country.where', { subregion: content.subregion, continent: content.continent })}
-          {content.neighbour ? t('country.neighbour') : ''}
+          {nearby(game.diplomacy.player, content) ? t('country.neighbour') : ''}
           {content.focus ? t('country.major') : ''}
         </p>
 
@@ -193,6 +200,41 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
         )}
 
         <div>
+          <h3 className={views.personName}>{t('country.alignment')}</h3>
+          {alignment ? (
+            <p className={views.note}>{t(alignment.type === 'enemy' ? 'country.enemyNote' : 'country.allyNote')}</p>
+          ) : (
+            <>
+              <div className={styles.actions}>
+                <Button
+                  disabled={!!allianceProblem}
+                  onClick={() => act({ type: 'SET_ALIGNMENT', country: id, kind: 'alliance' })}
+                >
+                  {t('country.ally')}
+                </Button>
+                <Button disabled={!!enemyProblem} onClick={() => setConfirm('enemy')}>
+                  {t('country.enemy')}
+                </Button>
+              </div>
+              <p className={views.note}>{allianceProblem ?? t('country.allyNote')}</p>
+              {confirm === 'enemy' && (
+                <div className={styles.stack}>
+                  <p>{t('country.warning', { name: content.name })}</p>
+                  <div className={styles.actions}>
+                    <Button
+                      variant="primary"
+                      onClick={() => act({ type: 'SET_ALIGNMENT', country: id, kind: 'enemy' })}
+                    >
+                      {t('common.confirm')}
+                    </Button>
+                    <Button onClick={() => setConfirm(null)}>{t('common.cancel')}</Button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <div>
           <h3 className={views.personName}>{t('country.treaties')}</h3>
           {treaties.length === 0 ? (
             <p className={views.muted}>{t('common.none')}</p>
@@ -200,15 +242,17 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
             <ul className={styles.list} aria-label={t('country.treatiesLabel')}>
               {treaties.map((tr) => (
                 <li key={tr.id}>
-                  <span>{treatyText(tr, game.clock.tick)}</span>
-                  {tr.parties[0] === 'IND' && tr.type !== 'sanctions' && partnerOf(tr) === id && (
-                    <Button
-                      onClick={() => act({ type: 'BREAK_TREATY', treatyId: tr.id })}
-                      aria-label={t('country.endLabel', { type: tr.type, name: content.name })}
-                    >
-                      {t('country.end')}
-                    </Button>
-                  )}
+                  <span>{treatyText(tr, game.clock.tick, game.diplomacy.player)}</span>
+                  {tr.parties[0] === game.diplomacy.player &&
+                    tr.type !== 'sanctions' &&
+                    partnerOf(tr, game.diplomacy.player) === id && (
+                      <Button
+                        onClick={() => act({ type: 'BREAK_TREATY', treatyId: tr.id })}
+                        aria-label={t('country.endLabel', { type: tr.type, name: content.name })}
+                      >
+                        {t('country.end')}
+                      </Button>
+                    )}
                 </li>
               ))}
             </ul>

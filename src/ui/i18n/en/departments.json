@@ -6,7 +6,7 @@
     "west": "West",
     "central": "Central",
     "northEast": "North-East",
-    "india": "India",
+    "india": "{{nation}}",
     "inSentence": "the {{region}}"
   },
   "departments": {

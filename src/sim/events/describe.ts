@@ -6,8 +6,8 @@ import type { ModifierTarget } from '../engine/modifiers';
 import { groupIndian } from '../engine/numberFormat';
 import { OPERATIONS } from '../security/constants';
 import type { GameState, PendingEvent } from '../state/types';
-import { EVENT_DIFFICULTY, isHarmful, scaleFactor } from './effects';
-import { fillText, renderEventText } from './engine';
+import { EVENT_DIFFICULTY, eventPartner, isHarmful, scaleFactor } from './effects';
+import { choiceProblem, fillText, renderEventText } from './engine';
 
 export interface EffectLine {
   text: string;
@@ -101,7 +101,8 @@ export function describeEffect(
     case 'morale':
       return { text: `Troop morale ${signed(effect.delta * severity, 0)}`, tone: effect.delta > 0 ? 'good' : 'bad' };
     case 'relation': {
-      const country = effect.country ? (COUNTRY_CONTENT[effect.country]?.name ?? effect.country) : relationTarget;
+      const partner = eventPartner(state, effect.country, null);
+      const country = partner ? (COUNTRY_CONTENT[partner]?.name ?? partner) : relationTarget;
       return {
         text: `Relations with ${country} ${signed(effect.delta * severity, 0)}`,
         tone: effect.delta > 0 ? 'good' : 'bad',
@@ -117,7 +118,7 @@ export function describeEffect(
     }
     case 'reputation':
       return {
-        text: `India’s reputation ${signed(effect.delta * severity, 0)}`,
+        text: `${state.nation.name}’s reputation ${signed(effect.delta * severity, 0)}`,
         tone: effect.delta > 0 ? 'good' : 'bad',
       };
     case 'worldTension':
@@ -200,7 +201,7 @@ export interface PendingView {
   def: EventContent;
   title: string;
   body: string;
-  choices: { choice: EventChoice; lines: EffectLine[] }[];
+  choices: { problem: string | null; choice: EventChoice; lines: EffectLine[] }[];
   /** Whole days left to decide. */
   daysLeft: number;
 }
@@ -216,6 +217,7 @@ export function pendingView(state: GameState, pending: PendingEvent): PendingVie
     title,
     body,
     choices: def.choices.map((choice) => ({
+      problem: choiceProblem(state, pending, choice),
       choice: {
         ...choice,
         label: fillText(state, choice.label, pending.region, pending.ref),

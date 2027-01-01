@@ -19,7 +19,7 @@ export function TopBar({ onOpenMenu, onOpenHandbook }: { onOpenMenu: () => void;
   return (
     <header className={styles.topbar}>
       <div className={styles.logo} aria-hidden="true">
-        <span className={styles.logoEyebrow}>{t('menu.eyebrow')}</span>
+        <span className={styles.logoEyebrow}>{game.nation.name}</span>
         <span className={styles.logoName}>{t('menu.title')}</span>
       </div>
 

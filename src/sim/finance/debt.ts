@@ -20,7 +20,7 @@ export const maxDebtRepayment = (state: GameState): number =>
 
 export function validateRepayDebt(state: GameState, amount: number): string | null {
   if (!Number.isFinite(amount) || amount <= 0) return 'Choose an amount above zero.';
-  if (state.economy.debt <= 0) return 'India has no public debt to repay.';
+  if (state.economy.debt <= 0) return `${state.nation.name} has no public debt to repay.`;
   if (amount < MIN_DEBT_REPAYMENT && amount < state.economy.debt)
     return `Repay at least ₹${groupIndian(MIN_DEBT_REPAYMENT)} crore at a time.`;
   const most = maxDebtRepayment(state);

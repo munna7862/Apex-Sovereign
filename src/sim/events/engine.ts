@@ -2,6 +2,7 @@ import { EVENT_CONTENT, EVENT_LIST, type Condition, type EventChoice, type Event
 import { REGIONS, type RegionId } from '../content/ids';
 import { eventPlace } from '../national/split';
 import { COUNTRY_CONTENT } from '../content/world';
+import { validateEmbassy } from '../diplomacy/treaties';
 import { pickCountry } from '../diplomacy/world';
 import { disasterFactor } from '../energy/grid';
 import { Rng } from '../engine/rng';
@@ -97,6 +98,9 @@ export function fillText(state: GameState, text: string, region: RegionId | null
   const group = state.security.plots.find((p) => p.id === ref)?.group ?? 'a militant group';
   const country = (ref ? COUNTRY_CONTENT[ref]?.name : undefined) ?? 'a neighbouring state';
   return text
+    .replace(/\ban Indian\b/g, state.diplomacy.player === 'IND' ? 'an Indian' : 'a national')
+    .replace(/\bIndian\b/g, state.diplomacy.player === 'IND' ? 'Indian' : 'domestic')
+    .replace(/\bIndia\b/g, state.nation.name)
     .replaceAll('The {region}', capitalise(eventPlace(state, region)))
     .replaceAll('the {region}', eventPlace(state, region))
     .replaceAll('{region}', eventPlace(state, region))
@@ -157,6 +161,14 @@ export function fireEvent(
 
 export function defaultChoice(def: EventContent): EventChoice | null {
   return def.choices.find((c) => c.default) ?? null;
+}
+
+// A summit can stay in the inbox while diplomatic ties change. Recheck before charging.
+export function choiceProblem(state: GameState, pending: PendingEvent, choice: EventChoice): string | null {
+  if (choice.effects.some((e) => e.type === 'treaty' && e.kind === 'embassy')) {
+    return pending.ref ? validateEmbassy(state, pending.ref) : 'The host country is unavailable.';
+  }
+  return null;
 }
 
 /** Applies a choice to a pending decision: pays the cost, applies effects, schedules any follow-up. */

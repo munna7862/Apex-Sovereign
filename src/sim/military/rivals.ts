@@ -25,6 +25,7 @@ export const atWarWith = (state: Pick<GameState, 'military'>, id: RivalId): bool
 
 /** How hostile a rival is toward India, 0–100: bad relations, an aggressive temperament, little deterrence. */
 export function hostility(state: Pick<GameState, 'military' | 'diplomacy'>, id: RivalId): number {
+  if (id === state.diplomacy.player) return 0;
   const rival = state.military.rivals[id];
   if (rival.annexed) return 0;
   return clamp(
@@ -51,9 +52,9 @@ export function tensionTarget(state: Pick<GameState, 'military' | 'diplomacy'>):
  */
 export function declarationChance(state: GameState, id: CountryId): number {
   const rival = (state.military.rivals as Record<string, RivalState | undefined>)[id];
-  if (state.meta.options.noWars) return 0;
+  if (id === state.diplomacy.player || state.meta.options.noWars) return 0;
   if (!rival || rival.annexed || state.clock.tick < WAR.grace || atWarWith(state, id as RivalId)) return 0;
-  if (hasTreaty(state, id, 'nonAggression')) return 0;
+  if (hasTreaty(state, id, 'alliance') || hasTreaty(state, id, 'nonAggression')) return 0;
   const aggression = COUNTRY_CONTENT[id]?.aggression ?? 0;
   const relationFactor = clamp((20 - relationOf(state, id)) / 60, 0, 2);
   const deterrenceFactor = clamp(1 - (state.military.deterrence - 30) / 80, 0.1, 1.2);
@@ -75,6 +76,7 @@ export function declarationChance(state: GameState, id: CountryId): number {
 export function updateRivals(state: GameState, rng: Rng): GameState {
   let next = state;
   for (const id of RIVALS) {
+    if (id === state.diplomacy.player) continue;
     const rival = next.military.rivals[id];
     if (rival.annexed) continue;
     const content = RIVAL_CONTENT[id];

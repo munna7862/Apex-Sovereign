@@ -1,6 +1,6 @@
 import { RIVAL_CONTENT } from '../content/military';
 import { RIVALS, SECTORS, UNITS, type RivalId, type TerrainId } from '../content/ids';
-import { addIncident } from '../diplomacy/relations';
+import { hasTreaty, addIncident } from '../diplomacy/relations';
 import { adjustReputation, breakTreatiesForWar, dissolveTies } from '../diplomacy/treaties';
 import { nominalGdp } from '../economy/model';
 import { formatDate } from '../engine/calendar';
@@ -8,6 +8,7 @@ import { groupIndian } from '../engine/numberFormat';
 import type { Rng } from '../engine/rng';
 import { addTimedModifier, replaceTimedModifier } from '../politics/policy';
 import { clamp } from '../security/unrest';
+
 import { endGame } from '../state/gameOver';
 import { appendLog } from '../state/log';
 import type { GameState, War, WarRecord } from '../state/types';
@@ -83,11 +84,13 @@ export function frontOdds(state: GameState, war: War): FrontOdds[] {
 }
 
 export function validateDeclareWar(state: GameState, rival: RivalId): string | null {
-  if (!RIVALS.includes(rival)) return `Unknown country ${rival}.`;
+  if (rival === state.diplomacy.player || !RIVALS.includes(rival)) return `Unknown country ${rival}.`;
+  if (hasTreaty(state, rival, 'alliance')) return 'End the alliance first.';
   if (state.meta.options.noWars) return 'Wars are switched off for this game (New Game options).';
   if (state.military.rivals[rival].annexed) return 'That country no longer exists as a separate state.';
   if (atWarWith(state, rival)) return 'You are already at war with that country.';
-  if (state.military.wars.length >= MAX_WARS) return `India cannot fight more than ${MAX_WARS} wars at once.`;
+  if (state.military.wars.length >= MAX_WARS)
+    return `${state.nation.name} cannot fight more than ${MAX_WARS} wars at once.`;
   if (state.nation.treasury < WAR.mobilisation) return 'The treasury cannot pay for mobilisation.';
   return null;
 }
@@ -115,6 +118,7 @@ function newWar(state: GameState, rival: RivalId, declaredBy: War['declaredBy'])
 
 /** Opens a war. India declaring it costs mobilisation money, approval and goodwill; being attacked rallies the public. */
 export function startWar(state: GameState, rival: RivalId, declaredBy: War['declaredBy']): GameState {
+  if (rival === state.diplomacy.player || hasTreaty(state, rival, 'alliance')) return state;
   const war = newWar(state, rival, declaredBy);
   const name = RIVAL_CONTENT[rival].name;
   let next: GameState = { ...state, nextId: state.nextId + 1 };
@@ -347,7 +351,7 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
       severity: 'good',
       category: 'military',
       title: `${name} annexed`,
-      body: `India absorbs ${name}: the economy grows by ${(content.gdpShare * 100).toFixed(1)}% and the population by ${(content.populationShare * 100).toFixed(1)}%. Unrest rises in the ${content.region === 'northEast' ? 'North-East' : content.region} and the world imposes sanctions for three years.`,
+      body: `${state.nation.name} absorbs ${name}: the economy grows by ${(content.gdpShare * 100).toFixed(1)}% and the population by ${(content.populationShare * 100).toFixed(1)}%. Unrest rises in the ${content.region === 'northEast' ? 'North-East' : content.region} and the world imposes sanctions for three years.`,
     });
   }
 
@@ -377,6 +381,7 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
 }
 
 function dailyText(
+  player: string,
   name: string,
   score: number,
   indiaLoss: number,
@@ -384,8 +389,8 @@ function dailyText(
   indiaCasualties: number,
   enemyCasualties: number,
 ): string {
-  const momentum = score > 15 ? 'India is advancing' : score < -15 ? 'India is falling back' : 'the lines hold';
-  return `${name}: ${momentum}. Losses today: India ${(indiaLoss * 100).toFixed(2)}% (${groupIndian(indiaCasualties)} personnel), enemy ${(enemyLoss * 100).toFixed(2)}% (${groupIndian(enemyCasualties)}).`;
+  const momentum = score > 15 ? `${player} is advancing` : score < -15 ? `${player} is falling back` : 'the lines hold';
+  return `${name}: ${momentum}. Losses today: ${player} ${(indiaLoss * 100).toFixed(2)}% (${groupIndian(indiaCasualties)} personnel), enemy ${(enemyLoss * 100).toFixed(2)}% (${groupIndian(enemyCasualties)}).`;
 }
 
 /** Removes `fraction` of every unit type, rounding up or down by chance so small losses still add up. */
@@ -464,7 +469,15 @@ function fightDay(state: GameState, war: War, rng: Rng): GameState {
       enemyLoss: enemyLoss * 100,
       indiaCasualties,
       enemyCasualties,
-      text: dailyText(content.name, warScore({ fronts }), indiaLoss, enemyLoss, indiaCasualties, enemyCasualties),
+      text: dailyText(
+        state.nation.name,
+        content.name,
+        warScore({ fronts }),
+        indiaLoss,
+        enemyLoss,
+        indiaCasualties,
+        enemyCasualties,
+      ),
     },
   };
   return patchMilitary(next, { wars: next.military.wars.map((w) => (w.id === war.id ? updated : w)) });

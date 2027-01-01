@@ -46,6 +46,7 @@ export interface SlotInfo {
 }
 
 export interface NewGameInput {
+  country?: string;
   presidentName: string;
   difficulty: Difficulty;
   seed?: number;
@@ -121,8 +122,9 @@ export function createGameStore(storage: SaveStorage, shell: Shell = browserShel
       // Time stops while a decision is on screen, so it cannot lapse (with an indecision penalty) mid-read.
       openDecision: (decisionId) => set(decisionId ? { decisionId, speed: 0 } : { decisionId }),
 
-      startNewGame: ({ presidentName, difficulty, seed, ideology, strategy, options }) => {
+      startNewGame: ({ country, presidentName, difficulty, seed, ideology, strategy, options }) => {
         const game = createInitialState({
+          ...(country && { country }),
           presidentName,
           difficulty,
           seed: seed ?? Math.floor(Math.random() * 0xffffffff),
@@ -217,7 +219,15 @@ export function createGameStore(storage: SaveStorage, shell: Shell = browserShel
           set({ notice: { tone: 'error', text: parsed.error } });
           return false;
         }
-        set({ game: parsed.save.state, screen: 'game', speed: 0, view: 'dashboard', notice: null, decisionId: null });
+        set({
+          game: parsed.save.state,
+          screen: 'game',
+          speed: 0,
+          view: 'dashboard',
+          notice: null,
+          decisionId: null,
+          country: null,
+        });
         return true;
       },
 

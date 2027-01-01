@@ -1,3 +1,4 @@
+import { gameStore } from '../../store';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { en } from './en';
@@ -17,7 +18,14 @@ void i18n.use(initReactI18next).init({
   fallbackLng: 'en',
   resources,
   initAsync: false,
-  interpolation: { escapeValue: false },
+  interpolation: {
+    escapeValue: false,
+    defaultVariables: {
+      get nation() {
+        return gameStore.getState().game?.nation.name ?? en.menu.eyebrow;
+      },
+    },
+  },
   returnNull: false,
 });
 

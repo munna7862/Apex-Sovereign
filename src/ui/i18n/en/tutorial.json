@@ -58,7 +58,7 @@
       },
       "world": {
         "title": "The world stage",
-        "body": "Other nations watch India. Trade contracts, pacts and embassies are made on the World and Diplomacy screens.",
+        "body": "Other nations watch {{nation}}. Trade contracts, pacts and embassies are made on the World and Diplomacy screens.",
         "hint": "Click World in the side menu (or press F8)."
       },
       "advisor": {

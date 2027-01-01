@@ -42,6 +42,8 @@ import {
   validateEmbassy,
   validateLift,
   validateOffer,
+  validateAlignment,
+  setAlignment,
   validatePact,
   validateSanctions,
   validateTrade,
@@ -78,7 +80,7 @@ import {
   validateWarAction,
   type PeaceTerms,
 } from '../military/war';
-import { resolvePending } from '../events/engine';
+import { choiceProblem, resolvePending } from '../events/engine';
 import { addTimedModifier, applyPolicy, POLICY_COOLDOWN_DAYS, type PolicySource } from '../politics/policy';
 import { OPERATIONS } from '../security/constants';
 import { startInvestigation, validateInvestigation } from '../security/investigations';
@@ -202,6 +204,7 @@ export type Command =
   | { type: 'SET_NUCLEAR_DOCTRINE'; doctrine: NuclearDoctrine }
   | { type: 'USE_NUCLEAR_WEAPON'; warId: string }
   | { type: 'PROPOSE_TRADE'; country: CountryId; sector: SectorId; size: TradeSize; years: number }
+  | { type: 'SET_ALIGNMENT'; country: CountryId; kind: 'alliance' | 'enemy' }
   | { type: 'PROPOSE_PACT'; country: CountryId }
   | { type: 'OPEN_EMBASSY'; country: CountryId }
   | { type: 'SEND_AID'; country: CountryId; size: AidSize }
@@ -467,6 +470,8 @@ export function dispatch(state: GameState, command: Command): CommandResult {
       if (!pending) return fail(state, 'That decision is no longer waiting.');
       const choice = EVENT_CONTENT[pending.eventId]?.choices.find((c) => c.id === command.choiceId);
       if (!choice) return fail(state, 'That is not one of the available choices.');
+      const problem = choiceProblem(state, pending, choice);
+      if (problem) return fail(state, problem);
       if (choice.cost > state.nation.treasury) return fail(state, 'The treasury cannot cover this choice.');
       return ok(withRng(state, (rng) => resolvePending(state, pending, choice, rng, false)));
     }
@@ -567,6 +572,11 @@ export function dispatch(state: GameState, command: Command): CommandResult {
               proposeTrade(state, rng, command.country, command.sector, command.size, command.years),
             ),
           );
+    }
+    case 'SET_ALIGNMENT': {
+      if (gameOver) return fail(state, 'The game is over.');
+      const problem = validateAlignment(state, command.country, command.kind);
+      return problem ? fail(state, problem) : ok(setAlignment(state, command.country, command.kind));
     }
     case 'PROPOSE_PACT': {
       if (gameOver) return fail(state, 'The game is over.');

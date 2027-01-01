@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { AI_ACTIONS, COUNTRY_CONTENT, FOCUS_IDS, UNAVAILABLE, type GameState } from '../../../sim';
+import { AI_ACTIONS, COUNTRY_CONTENT, focusCountries, UNAVAILABLE, type GameState } from '../../../sim';
 import { Panel } from '../../design/primitives';
 import { signed } from '../../format';
 import gameStyles from '../../screens/game.module.css';
@@ -16,7 +16,7 @@ export function AiDebug({ game }: { game: GameState }) {
     <Panel title={t('aiDebug.title')} className={gameStyles.span12}>
       <p className={views.note}>{t('aiDebug.note')}</p>
       <div data-testid="ai-debug">
-        {FOCUS_IDS.map((id) => {
+        {focusCountries(game).map((id) => {
           const d = game.diplomacy.ai[id];
           return (
             <div key={id} className={styles.debugRow} data-testid={`ai-${id}`}>

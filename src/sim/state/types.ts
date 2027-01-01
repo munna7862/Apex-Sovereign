@@ -29,7 +29,7 @@ import type { Modifier } from '../engine/modifiers';
 import type { RngState } from '../engine/rng';
 
 /** Bump when GameState changes shape, and register a migration in save/migrations.ts. */
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -685,6 +685,7 @@ export interface AiDecision {
 }
 
 export interface DiplomacyState {
+  player: CountryId;
   countries: Record<CountryId, CountryState>;
   treaties: Treaty[];
   offers: Offer[];

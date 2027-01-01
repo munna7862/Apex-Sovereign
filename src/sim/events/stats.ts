@@ -1,5 +1,5 @@
 import { MINISTRIES, REGIONS, RIVALS, type GoodId, type MinistryId, type RegionId } from '../content/ids';
-import { FOCUS_IDS } from '../content/world';
+import { focusCountries } from '../content/world';
 import { allEfficiencies, debtToGdp, ministryEfficiency } from '../economy/model';
 import { militaryStrength } from '../military/strength';
 import { coupRisk, presidentialSafety } from '../security/leadership';
@@ -144,7 +144,9 @@ export function statValue(state: GameState, stat: StatId, region: RegionId | nul
     case 'nuclearResearch':
       return state.military.nuclear.research;
     case 'worstRelation':
-      return Math.min(...RIVALS.map((r) => state.diplomacy.countries[r]?.relation ?? 0));
+      return Math.min(
+        ...RIVALS.filter((r) => r !== state.diplomacy.player).map((r) => state.diplomacy.countries[r]?.relation ?? 0),
+      );
     case 'reputation':
       return state.diplomacy.reputation;
     case 'worldTension':
@@ -154,11 +156,15 @@ export function statValue(state: GameState, stat: StatId, region: RegionId | nul
     case 'pacts':
       return state.diplomacy.treaties.filter((t) => t.type === 'nonAggression').length;
     case 'avgRelation':
-      return FOCUS_IDS.reduce((sum, id) => sum + (state.diplomacy.countries[id]?.relation ?? 0), 0) / FOCUS_IDS.length;
+      return (
+        focusCountries(state).reduce((sum, id) => sum + (state.diplomacy.countries[id]?.relation ?? 0), 0) /
+        focusCountries(state).length
+      );
     case 'conflicts':
       return state.diplomacy.conflicts.length;
     case 'sanctionsOnIndia':
-      return state.diplomacy.treaties.filter((t) => t.type === 'sanctions' && t.parties[1] === 'IND').length;
+      return state.diplomacy.treaties.filter((t) => t.type === 'sanctions' && t.parties[1] === state.diplomacy.player)
+        .length;
     case 'foodShortage':
       return unmetShare(state, ['food', 'grain']);
     case 'fuelShortage':

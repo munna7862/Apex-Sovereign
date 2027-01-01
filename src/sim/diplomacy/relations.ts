@@ -1,8 +1,8 @@
-import { COUNTRY_CONTENT } from '../content/world';
+import { COUNTRY_CONTENT, baseRelation } from '../content/world';
 import type { CountryId, RelationDriver, TreatyType } from '../content/ids';
 import { militaryStrength } from '../military/strength';
 import type { CountryState, GameState, Treaty } from '../state/types';
-import { INDIA } from '../state/types';
+
 import { ideologyMatch, NEUTRAL_REPUTATION, RELATION_WEIGHTS } from './constants';
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -29,6 +29,7 @@ export const relationOf = (state: Pick<GameState, 'diplomacy'>, id: CountryId): 
 
 /** Moves a country’s relation with India by `delta`, within −100…+100. */
 export function adjustRelation(state: GameState, id: CountryId, delta: number): GameState {
+  if (id === state.diplomacy.player) return state;
   const current = countryState(state, id);
   return patchCountry(state, id, { relation: clamp(current.relation + delta, -100, 100) });
 }
@@ -40,8 +41,9 @@ export function addIncident(state: GameState, id: CountryId, amount: number): Ga
 }
 
 /** India’s weight in world affairs on the same 0–100 scale as the countries’ `power` (75 at the start). */
-export function indiaPower(state: Pick<GameState, 'military'>): number {
-  return clamp(75 * Math.sqrt(militaryStrength(state.military) / 80), 30, 100);
+export function indiaPower(state: Pick<GameState, 'military' | 'diplomacy'>): number {
+  const power = COUNTRY_CONTENT[state.diplomacy.player]!.power;
+  return clamp(power * Math.sqrt(militaryStrength(state.military) / 80), Math.min(30, power || 1), 100);
 }
 
 /** Active measures and treaties that involve India and the country. */
@@ -54,7 +56,9 @@ export const hasTreaty = (state: Pick<GameState, 'diplomacy'>, id: CountryId, ty
 
 /** True while the country sanctions India (a sanctions treaty with the country as imposer). */
 export const sanctionsIndia = (state: Pick<GameState, 'diplomacy'>, id: CountryId): boolean =>
-  state.diplomacy.treaties.some((t) => t.type === 'sanctions' && t.parties[0] === id && t.parties[1] === INDIA);
+  state.diplomacy.treaties.some(
+    (t) => t.type === 'sanctions' && t.parties[0] === id && t.parties[1] === state.diplomacy.player,
+  );
 
 /** True once India has annexed the country: it no longer exists as a separate state. */
 export const isAnnexed = (state: Pick<GameState, 'military'>, id: CountryId): boolean =>
@@ -83,10 +87,13 @@ export function relationDrivers(state: GameState, id: CountryId): RelationLine[]
   const w = RELATION_WEIGHTS;
   const trades = treatiesWith(state, id, 'trade').length;
   return [
-    { driver: 'base', value: content.relation },
+    { driver: 'base', value: baseRelation(state.diplomacy.player, content) },
     { driver: 'ideology', value: w.ideology * ideologyMatch(content.outlook, state.politics.ideology) },
     { driver: 'trade', value: Math.min(w.maxTrade, w.perTrade * trades) },
     { driver: 'embassy', value: c.embassy ? w.embassy : 0 },
+    ...(hasTreaty(state, id, 'alliance') || hasTreaty(state, id, 'enemy')
+      ? [{ driver: 'alignment' as const, value: hasTreaty(state, id, 'alliance') ? 40 : -90 }]
+      : []),
     { driver: 'pact', value: hasTreaty(state, id, 'nonAggression') ? w.pact : 0 },
     { driver: 'sanctions', value: (c.sanctioned ? w.sanctions : 0) + (sanctionsIndia(state, id) ? w.sanctioning : 0) },
     { driver: 'reputation', value: w.reputation * (state.diplomacy.reputation - NEUTRAL_REPUTATION) },

@@ -38,6 +38,7 @@ export function SaveLoadModal({ mode, onClose }: { mode: 'save' | 'load'; onClos
                 {info ? (
                   <div className={styles.slotMeta}>
                     {t('saves.meta', {
+                      country: info.summary.country ?? t('menu.eyebrow'),
                       president: info.summary.presidentName,
                       date: info.summary.gameDate,
                       difficulty: t(`difficulty.${info.summary.difficulty}.title`),

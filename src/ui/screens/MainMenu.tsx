@@ -21,7 +21,7 @@ export function MainMenu() {
     <main className={styles.menuScreen}>
       <div className={styles.menuCard}>
         <div className={styles.brand}>
-          <span className={styles.eyebrow}>{t('menu.eyebrow')}</span>
+          <span className={styles.eyebrow}>{t('menu.world')}</span>
           <h1 className={styles.title}>{t('menu.title')}</h1>
           <p className={styles.tagline}>{t('menu.tagline')}</p>
         </div>

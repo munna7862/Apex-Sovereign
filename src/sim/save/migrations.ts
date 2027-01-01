@@ -104,6 +104,10 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const v15 = state as { market: object };
     return { ...v15, schemaVersion: 16, market: { ...v15.market, deliveries: {} } };
   },
+  17: (state) => {
+    const old = state as { diplomacy: object };
+    return { ...old, schemaVersion: 18, diplomacy: { ...old.diplomacy, player: 'IND' } };
+  },
   // v16 → v17: the Calm months option. A game in progress was started without it.
   16: (state) => {
     const v16 = state as { meta: { options: object } };
