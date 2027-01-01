@@ -12,13 +12,19 @@ Code name **Power**. Desktop app built with TypeScript, React, Vite and Electron
 
 Choose a country in **New Game**. India keeps its original starting conditions. International starts use a historical country profile. Preview population, national GDP, opening debt, human development, reserves, military strength and land neighbours before taking office. Each listed sector gains 0.5 percentage points of annual growth. Outside India, land borders affect nearby events, market prices and diplomatic relations.
 
-The Economy screen converts GDP, debt and income to local currency at a fixed scenario rate. Budgets, orders and events share a rupee-based game ledger. Government type is descriptive. The six regions, five-year presidency and military rival list remain shared. Earlier compatible saves retain their populations and budget units. See [scenario notes](planning/Phases/phase_11_country_starts.md) for sources and balance adjustments.
+The Economy screen converts GDP, debt and income to local currency at a fixed scenario rate. Budgets, orders and events share a rupee-based game ledger. Government type is descriptive. All campaigns share six regions and a five-year presidency. Earlier compatible saves retain their populations and budget units. See [scenario notes](planning/Phases/phase_11_country_starts.md) for sources and balance adjustments.
 
 After the first monthly settlement, open **World** and look below the map for the **World bulletin**. Select a country in a report to see its priority, economy and defence indices, and current foreign agreements. The **Active wars** filter lists wars between foreign governments. The War overlay also shows these conflicts.
 
 Foreign governments choose local or distant partners, negotiate trade and alliances, declare rivalries and impose sanctions. A hostile pair can escalate after 60 days. Wars cost both sides output and military capacity, increase world tension and end in a year-long truce. **No wars** prevents escalation. Foreign conflicts use national indices and leave territory and the player's military fronts unchanged.
 
 An expanding economy increases the size of contracts a country can accept. Your alliances, enemies, reputation and power affect how foreign countries align. Earlier compatible saves begin these monthly decisions after loading.
+
+### Global campaigns
+
+Under **Military → War**, choose any foreign country from the selector. The original five campaigns keep their authored fronts. Other opponents have ground and air fronts, plus a naval front for coastal countries. Use the same selector in intelligence operations for recon. Global rankings use public estimates. Allies contribute up to 15% each and 40% in total to combat strength. Shared allies and allies already at war stay out.
+
+When a country capitulates, choose reparations, white peace or annexation. **World → Control** shows your territory. Annexation transfers a balanced share of GDP and population and brings sanctions. Occupation begins at 35% resistance, rising by 3 points per month at peace or 6 at war. Relief costs ₹2,500 crore for a reduction of 25 points. At 100% the territory regains independence. You can also grant independence from its map panel or the War tab. Independence reverses territorial gains and leaves existing sanctions in place.
 
 Open **World**, select another country and use **Diplomatic stance**.
 
@@ -28,7 +34,7 @@ Open **World**, select another country and use **Diplomatic stance**.
 
 ## Status
 
-- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v20; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
+- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v21; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
 - **Phase 7**: Sprint 7.1, the **Android app** (Capacitor), is in progress; CI builds a debug APK on every pull request. The rest of the backlog (Parliament, states, Hindi, Steam) is re-ranked after launch.
 - **v1.0.0** (tagged 2026-10-11, Phases 1-6) was never published as builds: its release run stopped on a determinism test recorded on Windows only. Installers come from the [Releases page](https://github.com/munna7862/Power/releases) from v2.0.0 on, or build them locally with `npm run dist` (see below).
 

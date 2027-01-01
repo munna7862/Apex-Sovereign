@@ -1,3 +1,4 @@
+import { administer, RELIEF_COST, resistanceOf } from '../military/campaign';
 import { IDEOLOGY_CONTENT, STRATEGY_CONTENT } from '../content';
 import { EVENT_CONTENT } from '../content/events';
 import {
@@ -195,6 +196,7 @@ export type Command =
   | { type: 'START_RESEARCH'; domain: DomainId }
   | { type: 'START_DRILL'; kind: DrillKind }
   | { type: 'LAUNCH_INTEL_OP'; kind: IntelKind; target: RivalId | null }
+  | { type: 'ADMINISTER'; rival: RivalId; action: 'relief' | 'release' }
   | { type: 'DECLARE_WAR'; rival: RivalId }
   | { type: 'SUE_FOR_PEACE'; warId: string }
   | { type: 'ACCEPT_CEASEFIRE'; warId: string }
@@ -520,6 +522,17 @@ export function dispatch(state: GameState, command: Command): CommandResult {
       if (gameOver) return fail(state, 'The game is over.');
       const problem = validateIntelOp(state, command.kind, command.target);
       return problem ? fail(state, problem) : ok(launchIntelOp(state, command.kind, command.target));
+    }
+    case 'ADMINISTER': {
+      if (gameOver || !state.military.rivals[command.rival]?.annexed)
+        return fail(state, 'No occupied territory to administer.');
+      if (command.action !== 'relief' && command.action !== 'release') return fail(state, 'Unknown occupation policy.');
+      if (
+        command.action === 'relief' &&
+        (state.nation.treasury < RELIEF_COST || resistanceOf(state, command.rival) <= 0)
+      )
+        return fail(state, 'Relief unavailable.');
+      return ok(administer(state, command.rival, command.action));
     }
     case 'DECLARE_WAR': {
       if (gameOver) return fail(state, 'The game is over.');

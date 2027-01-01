@@ -45,9 +45,9 @@ export function pickCountry(state: GameState, kind: CountryPick, rng: Rng): Coun
  * neighbours on the map. It shows on the map, raises world tension and lasts for `days`.
  */
 export function startConflict(state: GameState, ref: CountryId | null, days: number, rng: Rng): GameState {
-  const countries = foreignCountries(state);
+  const countries = foreignCountries(state).filter((c) => !isAnnexed(state, c.id));
   const first =
-    (ref && ref !== state.diplomacy.player && COUNTRY_CONTENT[ref]) ||
+    (ref && ref !== state.diplomacy.player && !isAnnexed(state, ref) && COUNTRY_CONTENT[ref]) ||
     countries[Math.floor(rng.next() * countries.length)];
   if (!first) return state;
   const sameRegion = countries.filter((c) => c.subregion === first.subregion && c.id !== first.id);

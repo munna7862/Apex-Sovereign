@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+import { openFresh, startGame, openView, advanceDays } from './support';
+
+test('a global campaign changes control and allows independence', async ({ page }) => {
+  await openFresh(page);
+  await startGame(page, 'Ari', 'Easy', { country: 'USA', calmMonths: true });
+  await openView(page, 'Military');
+  await page.getByRole('tab', { name: /^War/ }).click();
+  await page.getByLabel('Choose a country').selectOption('ISL');
+  await page.getByRole('button', { name: 'Declare war on Iceland' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Declare war' }).click();
+  const front = page.getByRole('article', { name: 'War with Iceland' });
+  await expect(front).toContainText('Naval campaign');
+  await expect(front).toContainText('Air campaign');
+  await advanceDays(page, 35);
+  await front.getByRole('button', { name: 'Annex Iceland' }).click();
+  const occupation = page.getByTestId('occupation-ISL');
+  await occupation.getByRole('button', { name: /Fund relief/ }).click();
+  await expect(occupation).toContainText('10% resistance');
+  await openView(page, 'World');
+  await page.getByRole('button', { name: 'Control', exact: true }).click();
+  const territory = page.locator('path[data-id="ISL"]');
+  const home = await page.locator('path[data-id="USA"]').getAttribute('style');
+  await expect(territory).toHaveAttribute('style', home!);
+  await page.getByLabel('Find a country').fill('Iceland');
+  await page.getByRole('list', { name: 'Matching countries' }).getByRole('button').click();
+  await occupation.getByRole('button', { name: /Grant independence/ }).click();
+  await occupation.getByRole('button', { name: 'Confirm' }).click();
+  await expect(territory).not.toHaveAttribute('style', home!);
+});

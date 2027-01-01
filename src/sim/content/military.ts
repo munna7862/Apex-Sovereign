@@ -1,3 +1,6 @@
+import { PLAYABLE_COUNTRIES } from './world';
+import { scenarioFor } from './scenarios';
+import fronts from '../../../content/globalFronts.json';
 import { z } from 'zod';
 import researchJson from '../../../content/research.json';
 import rivalsJson from '../../../content/rivals.json';
@@ -57,8 +60,9 @@ const frontSchema = z.strictObject({
 });
 export type FrontContent = z.infer<typeof frontSchema>;
 
+export const WAR_COUNTRIES = PLAYABLE_COUNTRIES.map((c) => c.id) as [RivalId, ...RivalId[]];
 const rivalSchema = z.strictObject({
-  id: z.enum(RIVALS),
+  id: z.enum(WAR_COUNTRIES),
   name: z.string().min(1),
   adjective: z.string().min(1),
   summary: z.string().min(1),
@@ -72,7 +76,7 @@ const rivalSchema = z.strictObject({
   gdpShare: z.number().min(0).max(1),
   populationShare: z.number().min(0).max(1),
   /** The Indian region that borders it, which feels the unrest of an annexation. */
-  region: z.enum(REGIONS),
+  region: z.enum(REGIONS).nullable(),
   nuclear: z.boolean(),
   fronts: z.array(frontSchema).min(1),
 });
@@ -116,12 +120,36 @@ for (const domain of DOMAINS) {
   }
 }
 
-export const RIVAL_CONTENT: Record<RivalId, RivalContent> = indexById(
-  'rivals.json',
-  parse('rivals.json', rivalSchema, rivalsJson),
-  RIVALS,
-);
+const authored = indexById<RivalContent, RivalId>('rivals.json', parse('rivals.json', rivalSchema, rivalsJson), RIVALS);
 
+// Keep the five original campaigns and derive the others from validated country data.
+export const RIVAL_CONTENT = Object.fromEntries(
+  WAR_COUNTRIES.map((id, index) => {
+    if (Object.hasOwn(authored, id)) return [id, authored[id]];
+    const c = PLAYABLE_COUNTRIES[index]!;
+    const s = scenarioFor(id);
+    const strength = s.defenceUsd === null ? c.power : 80 * Math.cbrt(s.defenceUsd / 85e9);
+    return [
+      id,
+      rivalSchema.parse({
+        id,
+        name: c.name,
+        adjective: c.name,
+        summary: s.landlocked
+          ? 'Inland campaign with ground and air fronts.'
+          : 'Coastal campaign with ground, air and naval fronts.',
+        strength: Math.max(2, Math.min(155, strength)),
+        growth: 0.02,
+        counterIntel: Math.min(90, 20 + c.power / 2),
+        gdpShare: Math.min(0.45, s.gdpUsd / scenarioFor('IND').gdpUsd),
+        populationShare: Math.min(0.35, s.population / scenarioFor('IND').population),
+        region: null,
+        nuclear: false,
+        fronts: s.landlocked ? fronts.inland : fronts.coastal,
+      }),
+    ];
+  }),
+) as Record<RivalId, RivalContent>;
 for (const rival of Object.values(RIVAL_CONTENT)) {
   const shares = rival.fronts.reduce((s, f) => s + f.share, 0);
   if (Math.abs(shares - 1) > 1e-6) throw new Error(`content/rivals.json: ${rival.id} front shares sum to ${shares}`);

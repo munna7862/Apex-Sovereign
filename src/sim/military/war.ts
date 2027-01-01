@@ -1,6 +1,7 @@
+import { campaignShares, coalition, campaignForce } from './campaign';
 import { removeForeignNation } from '../diplomacy/autonomy';
-import { RIVAL_CONTENT } from '../content/military';
-import { RIVALS, SECTORS, UNITS, type RivalId, type TerrainId } from '../content/ids';
+import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
+import { REGIONS, SECTORS, UNITS, type RivalId, type TerrainId } from '../content/ids';
 import { hasTreaty, addIncident } from '../diplomacy/relations';
 import { adjustReputation, breakTreatiesForWar, dissolveTies } from '../diplomacy/treaties';
 import { nominalGdp } from '../economy/model';
@@ -71,6 +72,7 @@ export interface FrontOdds {
 export function frontOdds(state: GameState, war: War): FrontOdds[] {
   const rival = state.military.rivals[war.rival];
   const content = RIVAL_CONTENT[war.rival];
+  const support = coalition(state, war.rival);
   return war.fronts.map((f) => {
     const front = content.fronts[f.index];
     if (!front) throw new Error(`Rival ${war.rival} has no front ${f.index}`);
@@ -78,14 +80,14 @@ export function frontOdds(state: GameState, war: War): FrontOdds[] {
       name: front.name,
       terrain: front.terrain,
       progress: f.progress,
-      mine: frontPower(state.military, front),
-      enemy: enemyFrontPower(rival, front),
+      mine: frontPower(state.military, front) * (1 + support.home.bonus),
+      enemy: enemyFrontPower(rival, front) * (1 + support.away.bonus),
     };
   });
 }
 
 export function validateDeclareWar(state: GameState, rival: RivalId): string | null {
-  if (rival === state.diplomacy.player || !RIVALS.includes(rival)) return `Unknown country ${rival}.`;
+  if (rival === state.diplomacy.player || !Object.hasOwn(RIVAL_CONTENT, rival)) return `Unknown country ${rival}.`;
   if (hasTreaty(state, rival, 'alliance')) return 'End the alliance first.';
   if (state.meta.options.noWars) return 'Wars are switched off for this game (New Game options).';
   if (state.military.rivals[rival].annexed) return 'That country no longer exists as a separate state.';
@@ -120,6 +122,8 @@ function newWar(state: GameState, rival: RivalId, declaredBy: War['declaredBy'])
 /** Opens a war. India declaring it costs mobilisation money, approval and goodwill; being attacked rallies the public. */
 export function startWar(state: GameState, rival: RivalId, declaredBy: War['declaredBy']): GameState {
   if (rival === state.diplomacy.player || hasTreaty(state, rival, 'alliance')) return state;
+  const { ready } = campaignForce(state, rival);
+  if (ready !== state.military.rivals[rival]) state = patchRival(state, rival, ready);
   const war = newWar(state, rival, declaredBy);
   const name = RIVAL_CONTENT[rival].name;
   let next: GameState = { ...state, nextId: state.nextId + 1 };
@@ -138,8 +142,9 @@ export function startWar(state: GameState, rival: RivalId, declaredBy: War['decl
       120,
     );
     next = patchMilitary(next, { readiness: clamp(next.military.readiness - 4, 0, 100) });
-    for (const other of RIVALS) {
-      if (other !== rival && !next.military.rivals[other].annexed) next = adjustRelation(next, other, -8);
+    for (const other of WAR_COUNTRIES) {
+      if (other !== state.diplomacy.player && other !== rival && !next.military.rivals[other].annexed)
+        next = adjustRelation(next, other, -8);
     }
     // Tearing up pacts and contracts to attack a partner costs standing with everyone.
     next = breakTreatiesForWar(next, rival);
@@ -283,8 +288,8 @@ export function acceptCeasefire(state: GameState, warId: string): GameState {
 export type PeaceTerms = 'annex' | 'reparations' | 'whitePeace';
 
 /** Reparations a defeated rival pays: a share of its economy. */
-export const reparationsFor = (state: Pick<GameState, 'economy'>, rival: RivalId): number =>
-  Math.round(0.015 * RIVAL_CONTENT[rival].gdpShare * nominalGdp(state.economy));
+export const reparationsFor = (state: GameState, rival: RivalId): number =>
+  Math.round(0.015 * campaignShares(state, rival).gdpShare * nominalGdp(state.economy));
 
 /** Settles a won war. Annexation takes the land and the people, and pays for it in unrest and sanctions. */
 export function settleWar(state: GameState, warId: string, terms: PeaceTerms): GameState {
@@ -295,25 +300,27 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
   let next = state;
 
   if (terms === 'annex') {
+    const shares = campaignShares(state, war.rival);
+    const unrest = { ...next.security.unrest };
+    if (content.region) unrest[content.region] = clamp(unrest[content.region] + 18, 0, 100);
+    else for (const region of REGIONS) unrest[region] = clamp(unrest[region] + 3, 0, 100);
     const sectors = Object.fromEntries(
       SECTORS.map((s) => [
         s,
-        { ...next.economy.sectors[s], output: next.economy.sectors[s].output * (1 + content.gdpShare) },
+        { ...next.economy.sectors[s], output: next.economy.sectors[s].output * (1 + shares.gdpShare) },
       ]),
     ) as typeof next.economy.sectors;
     next = {
       ...next,
       economy: { ...next.economy, sectors },
-      nation: { ...next.nation, population: next.nation.population * (1 + content.populationShare) },
+      nation: { ...next.nation, population: next.nation.population * (1 + shares.populationShare) },
       security: {
         ...next.security,
-        unrest: {
-          ...next.security.unrest,
-          [content.region]: clamp(next.security.unrest[content.region] + 18, 0, 100),
-        },
+        unrest,
       },
     };
-    next = patchRival(next, war.rival, { annexed: true, strength: 0, readiness: 0 });
+    next = patchRival(next, war.rival, { annexed: true, resistance: 35, strength: 0, readiness: 0 });
+    next = patchMilitary(next, { intelOps: next.military.intelOps.filter((op) => op.target !== war.rival) });
     next = removeForeignNation(next, war.rival);
     next = dissolveTies(next, war.rival, false);
     next = addTimedModifier(
@@ -338,22 +345,23 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
       },
       1095,
     );
-    for (const other of RIVALS) {
-      if (other !== war.rival && !next.military.rivals[other].annexed) next = adjustRelation(next, other, -20);
+    for (const other of WAR_COUNTRIES) {
+      if (other !== state.diplomacy.player && other !== war.rival && !next.military.rivals[other].annexed)
+        next = adjustRelation(next, other, -20);
     }
     next = adjustReputation(next, -15);
     next = endWar(
       next,
       war,
       'victory',
-      `Annexed ${name}: +${(content.gdpShare * 100).toFixed(1)}% GDP, +${(content.populationShare * 100).toFixed(1)}% population.`,
+      `Annexed ${name}: +${(shares.gdpShare * 100).toFixed(1)}% GDP, +${(shares.populationShare * 100).toFixed(1)}% population.`,
     );
     next = victoryBoost(next, name, 8);
     return appendLog(next, {
       severity: 'good',
       category: 'military',
       title: `${name} annexed`,
-      body: `${state.nation.name} absorbs ${name}: the economy grows by ${(content.gdpShare * 100).toFixed(1)}% and the population by ${(content.populationShare * 100).toFixed(1)}%. Unrest rises in the ${content.region === 'northEast' ? 'North-East' : content.region} and the world imposes sanctions for three years.`,
+      body: `${state.nation.name} absorbs ${name}: the economy grows by ${(shares.gdpShare * 100).toFixed(1)}% and the population by ${(shares.populationShare * 100).toFixed(1)}%. Unrest rises and the world imposes sanctions for three years.`,
     });
   }
 
@@ -416,13 +424,14 @@ function fightDay(state: GameState, war: War, rng: Rng): GameState {
   const rival = state.military.rivals[war.rival];
   const crew = personnel(state.military.forces);
 
+  const support = coalition(state, war.rival);
   let indiaLoss = 0;
   let enemyLoss = 0;
   const fronts = war.fronts.map((f) => {
     const front = content.fronts[f.index];
     if (!front) throw new Error(`Rival ${war.rival} has no front ${f.index}`);
-    const mine = frontPower(state.military, front) * rng.range(1 - WAR.noise, 1 + WAR.noise);
-    const enemy = enemyFrontPower(rival, front) * rng.range(1 - WAR.noise, 1 + WAR.noise);
+    const mine = frontPower(state.military, front) * (1 + support.home.bonus) * rng.range(1 - WAR.noise, 1 + WAR.noise);
+    const enemy = enemyFrontPower(rival, front) * (1 + support.away.bonus) * rng.range(1 - WAR.noise, 1 + WAR.noise);
     const round = frontRound(mine, enemy, front.terrain);
     indiaLoss += round.indiaLoss * front.share;
     enemyLoss += round.enemyLoss * front.share;

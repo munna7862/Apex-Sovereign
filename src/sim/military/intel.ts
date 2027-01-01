@@ -1,5 +1,6 @@
+import { campaignForce } from './campaign';
 import { RIVAL_CONTENT } from '../content/military';
-import { INTEL_KINDS, RIVALS, type IntelKind, type RivalId } from '../content/ids';
+import { INTEL_KINDS, type IntelKind, type RivalId } from '../content/ids';
 import { EVENT_CONTENT } from '../content/events';
 import { intelligenceSkill } from '../departments/quality';
 import { allEfficiencies } from '../economy/model';
@@ -54,7 +55,8 @@ export function validateIntelOp(state: GameState, kind: IntelKind, target: Rival
   if (kind === 'counterIntel') {
     return intelOps.some((o) => o.kind === 'counterIntel') ? 'A counter-intelligence sweep is already running.' : null;
   }
-  if (target === state.diplomacy.player || !target || !RIVALS.includes(target)) return 'Choose a country to target.';
+  if (target === state.diplomacy.player || !target || !Object.hasOwn(RIVAL_CONTENT, target))
+    return 'Choose a country to target.';
   if (rivals[target].annexed) return 'That country no longer exists as a separate state.';
   if (intelOps.some((o) => o.kind === kind && o.target === target)) return 'That operation is already running.';
   return null;
@@ -121,13 +123,16 @@ export function resolveIntelOps(state: GameState, rng: Rng): GameState {
       continue;
     }
     const target = op.target;
+    // Earlier saves may still contain a pending operation against annexed territory.
+    if (next.military.rivals[target].annexed) continue;
     const name = RIVAL_CONTENT[target].name;
     const success = rng.chance(opSuccessChance(next, op.kind, target));
     if (success) {
+      const { base, ready } = campaignForce(next, target);
       if (op.kind === 'recon') {
-        const rival = next.military.rivals[target];
         next = patchRival(next, target, {
-          sighting: { tick: now, strength: rival.strength, readiness: rival.readiness },
+          ...base,
+          sighting: { tick: now, strength: ready.strength, readiness: ready.readiness },
         });
         next = appendLog(next, {
           severity: 'good',
@@ -136,11 +141,11 @@ export function resolveIntelOps(state: GameState, rng: Rng): GameState {
           body: 'Agents and satellites have mapped the enemy order of battle. The estimate on the Military screen is now sharp, and will blur as it ages.',
         });
       } else {
-        const rival = next.military.rivals[target];
         const cut = 18 + 10 * rng.next();
         next = patchRival(next, target, {
-          readiness: clamp(rival.readiness - cut, 5, 100),
-          strength: rival.strength * 0.97,
+          ...base,
+          readiness: clamp(base.readiness - cut, 5, 100),
+          strength: base.strength * 0.97,
         });
         next = appendLog(next, {
           severity: 'good',

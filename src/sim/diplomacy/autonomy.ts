@@ -26,7 +26,10 @@ export function removeForeignNation(state: GameState, id: string): GameState {
   const nations = { ...globe.nations };
   delete nations[id];
   const links = globe.links.filter((l) => l.from !== id && l.to !== id);
-  return { ...state, diplomacy: { ...state.diplomacy, globe: { ...globe, nations, links } } };
+  const conflicts = state.diplomacy.conflicts
+    .map((c) => ({ ...c, countries: c.countries.filter((other) => other !== id) }))
+    .filter((c) => c.countries.length > 1);
+  return { ...state, diplomacy: { ...state.diplomacy, conflicts, globe: { ...globe, nations, links } } };
 }
 
 type Impact = { trade: number; sanctions: number; allies: number; danger: number; war: boolean };

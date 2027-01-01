@@ -21,9 +21,10 @@ export function WorldView() {
 
   const diplomacy = game?.diplomacy;
   const wars = game?.military.wars;
+  const rivals = game?.military.rivals;
   const fills = useMemo(
-    () => (diplomacy && wars ? overlayFills({ diplomacy, military: { wars } }, overlay) : {}),
-    [diplomacy, wars, overlay],
+    () => (diplomacy && wars && rivals ? overlayFills({ diplomacy, military: { wars, rivals } }, overlay) : {}),
+    [diplomacy, wars, rivals, overlay],
   );
   if (!game) return null;
 
@@ -73,6 +74,7 @@ export function WorldView() {
 
           <WorldMap
             fills={fills}
+            control={overlay === 'control'}
             selected={selected}
             onSelect={select}
             nameOf={nameOf}

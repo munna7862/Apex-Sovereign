@@ -1,3 +1,4 @@
+import { Territory } from '../military/GlobalCampaign';
 import { ForeignAffairs } from './ForeignAffairs';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,6 @@ import {
   pactAcceptance,
   partnerOf,
   RIVAL_CONTENT,
-  RIVALS,
   SANCTIONS,
   SECTORS,
   strengthView,
@@ -129,7 +129,13 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
   const pactProblem = validatePact(game, id);
   const pact = pactAcceptance(game, id);
   const embassyProblem = validateEmbassy(game, id);
-  const rival = (RIVALS as readonly string[]).includes(id) ? (id as RivalId) : null;
+  const rival = id as RivalId;
+  if (game.military.rivals[rival].annexed)
+    return (
+      <Panel title={content.name} className={gameStyles.span12}>
+        <Territory game={game} id={rival} />
+      </Panel>
+    );
   const eff = allEfficiencies(game);
   const power = indiaPower(game);
 

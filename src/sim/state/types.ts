@@ -29,7 +29,7 @@ import type { Modifier } from '../engine/modifiers';
 import type { RngState } from '../engine/rng';
 
 /** Bump when GameState changes shape, and register a migration in save/migrations.ts. */
-export const SCHEMA_VERSION = 20;
+export const SCHEMA_VERSION = 21;
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -522,6 +522,7 @@ export interface RivalState {
   recoverUntilTick: number | null;
   sighting: Sighting | null;
   annexed: boolean;
+  resistance?: number;
 }
 
 export interface FrontState {

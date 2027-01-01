@@ -6,16 +6,18 @@ import {
   sanctionsIndia,
   type CountryContent,
   type DiplomacyState,
+  type RivalId,
+  type RivalState,
 } from '../../sim';
 import { t } from '../i18n';
 
 /** The slice of the game the map reads, so it only redraws when this changes. */
 export interface MapWorld {
   diplomacy: DiplomacyState;
-  military: { wars: readonly { rival: string }[] };
+  military: { rivals: Record<RivalId, RivalState>; wars: readonly { rival: string }[] };
 }
 
-export const OVERLAYS = ['relation', 'power', 'trade', 'war'] as const;
+export const OVERLAYS = ['relation', 'power', 'trade', 'war', 'control'] as const;
 export type OverlayId = (typeof OVERLAYS)[number];
 
 export type LegendId =
@@ -34,7 +36,9 @@ export type LegendId =
   | 'atWar'
   | 'crisis'
   | 'sanctionsIndia'
-  | 'calm';
+  | 'calm'
+  | 'controlled'
+  | 'independent';
 
 /** A legend entry: its text is world.legend.<id> in i18n. */
 export interface LegendItem {
@@ -67,6 +71,10 @@ export const OVERLAY_LEGENDS: Record<OverlayId, LegendItem[]> = {
     { id: 'sanctioned', colour: mix('--danger', 70) },
     { id: 'noTies', colour: NEUTRAL },
   ],
+  control: [
+    { id: 'controlled', colour: INDIA_FILL },
+    { id: 'independent', colour: NEUTRAL },
+  ],
   war: [
     { id: 'atWar', colour: mix('--danger', 85) },
     { id: 'crisis', colour: mix('--warning', 70) },
@@ -85,6 +93,8 @@ function relationFill(relation: number): string {
 function fillFor(state: MapWorld, c: CountryContent, overlay: OverlayId, trading: Set<string>, crisis: Set<string>) {
   const cs = state.diplomacy.countries[c.id];
   switch (overlay) {
+    case 'control':
+      return state.military.rivals[c.id as RivalId].annexed ? INDIA_FILL : NEUTRAL;
     case 'relation':
       return relationFill(relationOf(state, c.id));
     case 'power':
@@ -119,6 +129,8 @@ export function overlayFills(state: MapWorld, overlay: OverlayId): Record<string
 export function overlayValue(state: MapWorld, c: CountryContent, overlay: OverlayId): string {
   const cs = state.diplomacy.countries[c.id];
   switch (overlay) {
+    case 'control':
+      return t(state.military.rivals[c.id as RivalId].annexed ? 'world.legend.controlled' : 'world.legend.independent');
     case 'relation':
       return t('world.tip.relation', { value: Math.round(cs?.relation ?? 0) });
     case 'power':

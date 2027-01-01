@@ -401,8 +401,18 @@ export {
 } from './military/forces';
 export { deterrenceTarget } from './military/deterrence';
 export { directorCompetence, exposureOnFailure, opSuccessChance } from './military/intel';
+export {
+  campaignShares,
+  coalition,
+  occupiedCountries,
+  militaryRanking,
+  RELIEF_COST,
+  resistanceOf,
+} from './military/campaign';
+export { WAR_COUNTRIES } from './content/military';
 export { atWarWith, declarationChance, hostility, tensionTarget } from './military/rivals';
 export {
+  validateDeclareWar,
   frontOdds,
   frontRound,
   MAX_WARS,

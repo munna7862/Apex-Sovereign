@@ -190,7 +190,7 @@
       },
       "war": {
         "title": "War",
-        "body": "Wars are fought on fronts named for their terrain, a little every day. Victory can bring annexation or reparations; a stalemate can end in a ceasefire. Wars cost lives, money and approval as weariness grows. {{nation}} can fight at most two wars at once."
+        "body": "Choose an opponent under Military → War. {{nation}} can fight two wars at once. Available allies support the fronts. Shared allies stay neutral. Victory lets you take reparations, agree to peace or annex the country. Check World → Control for occupied territories. Fund relief to slow resistance or restore independence. At 100% resistance, a territory breaks away."
       },
       "nuclear": {
         "title": "Nuclear programme",

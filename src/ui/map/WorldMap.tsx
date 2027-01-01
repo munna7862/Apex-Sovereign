@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { INDIA_FILL } from './overlays';
 import mapJson from '../../../content/world/map.json';
 import styles from './world.module.css';
 
@@ -21,11 +22,17 @@ const clampView = ({ k, x, y }: View): View => ({
 });
 
 /** Every country’s outline. Memoised on the fills alone, so panning and zooming never redraw the 200 paths. */
-const Countries = memo(function Countries({ fills }: { fills: Record<string, string> }) {
+const Countries = memo(function Countries({ fills, control }: { fills: Record<string, string>; control: boolean }) {
   return (
     <>
       {Object.entries(MAP.countries).map(([id, d]) => (
-        <path key={id} d={d} data-id={id} className={styles.country} style={{ fill: fills[id] ?? NEUTRAL }} />
+        <path
+          key={id}
+          d={d}
+          data-id={id}
+          className={styles.country}
+          style={{ fill: fills[id] ?? NEUTRAL, stroke: control && fills[id] === INDIA_FILL ? INDIA_FILL : undefined }}
+        />
       ))}
     </>
   );
@@ -33,6 +40,7 @@ const Countries = memo(function Countries({ fills }: { fills: Record<string, str
 
 export interface WorldMapProps {
   fills: Record<string, string>;
+  control?: boolean;
   selected: string | null;
   onSelect(id: string): void;
   nameOf(id: string): string;
@@ -40,7 +48,7 @@ export interface WorldMapProps {
 }
 
 /** Interactive SVG world map: drag to pan, wheel or buttons to zoom, hover for details, click to select. */
-export function WorldMap({ fills, selected, onSelect, nameOf, valueOf }: WorldMapProps) {
+export function WorldMap({ fills, control = false, selected, onSelect, nameOf, valueOf }: WorldMapProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<View>(HOME);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -155,7 +163,7 @@ export function WorldMap({ fills, selected, onSelect, nameOf, valueOf }: WorldMa
       >
         <rect width={MAP.width} height={MAP.height} className={styles.sea} />
         <g transform={transform} data-testid="map-layer" data-zoom={view.k.toFixed(2)}>
-          <Countries fills={fills} />
+          <Countries fills={fills} control={control} />
           {hoverPath && <path d={hoverPath} className={styles.hover} />}
           {outline && <path d={outline} className={styles.selected} />}
         </g>
