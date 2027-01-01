@@ -465,6 +465,7 @@ export {
   pactAcceptance,
   partnerOf,
   tradeAcceptance,
+  currentTradeCap,
   tradeCap,
   tradeEffect,
   tradeSizesFor,

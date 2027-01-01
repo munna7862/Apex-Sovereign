@@ -50,11 +50,19 @@ function develop(c: CountryContent, old: ForeignNation | undefined, e: Impact, p
   return { goal, economy, defence };
 }
 
+// Seed each directed pair separately so adding a rivalry cannot shift another pair's roll.
+function warRoll(seed: number, from: string, to: string) {
+  let pair = 0;
+  for (const letter of from + to) pair = pair * 26 + letter.charCodeAt(0) - 65;
+  return new Rng(seedRng(seed ^ Math.imul(pair + 1, 0x85ebca6b))).next();
+}
+
 // A separate monthly stream and fixed draws keep foreign choices independent of the player's event rolls.
 export function advanceWorld(state: GameState): GameState {
   const d = state.diplomacy;
   const tick = state.clock.tick;
-  const rng = new Rng(seedRng(state.meta.seed ^ Math.imul(tick, 0x9e3779b9)));
+  const seed = state.meta.seed ^ Math.imul(tick, 0x9e3779b9);
+  const rng = new Rng(seedRng(seed));
   const active = (id: string) => id !== d.player && !isAnnexed(state, id);
   const stance = new Map<string, number>();
   const impact = new Map<string, Impact>();
@@ -164,7 +172,7 @@ export function advanceWorld(state: GameState): GameState {
       const a = effects(l.from),
         b = effects(l.to);
       const c = COUNTRY_CONTENT[l.from]!;
-      const escalation = rng.next();
+      const escalation = warRoll(seed, l.from, l.to);
       const strength = foreignPower(d, c) * (1 + 0.1 * a.allies);
       const resistance = foreignPower(d, COUNTRY_CONTENT[l.to]!) * (1 + 0.2 * b.allies);
       if (a.war || b.war || strength < resistance * 0.8 || escalation >= (c.aggression + d.worldTension) / 1500)
@@ -172,6 +180,8 @@ export function advanceWorld(state: GameState): GameState {
       const war: ForeignLink = { ...l, kind: 'war', since: tick, until: tick + 180 };
       links[index] = war;
       a.war = b.war = true;
+      // Mobilisation is immediate. The first full month of combat losses settles next month.
+      for (const id of [l.from, l.to]) nations[id] = { ...nations[id]!, goal: 'security' };
       news.unshift(war);
     }
   }

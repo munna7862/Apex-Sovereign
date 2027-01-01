@@ -19,7 +19,7 @@ import {
   SECTORS,
   strengthView,
   tradeAcceptance,
-  tradeCap,
+  currentTradeCap,
   tradeSizesFor,
   TRADE_YEARS,
   relationDrivers,
@@ -331,7 +331,7 @@ export function CountryPanel({ game, id }: { game: GameState; id: string }) {
                     </Fragment>
                   ))}
                   <span>{t('country.largestDeal')}</span>
-                  <span className={gameStyles.breakdownValue}>{formatCrore(tradeCap(id, game.nation, scale))}</span>
+                  <span className={gameStyles.breakdownValue}>{formatCrore(currentTradeCap(game, id))}</span>
                   <span>{t('country.contractsHeld')}</span>
                   <span className={gameStyles.breakdownValue}>
                     {game.diplomacy.treaties.filter((x) => x.type === 'trade' && !x.terms.good).length}/

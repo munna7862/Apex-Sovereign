@@ -103,7 +103,9 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
   }
   next = { ...next, diplomacy: { ...next.diplomacy, countries } };
 
-  // The focus nations decide what to do about India.
+  // Settle foreign output before sizing this month's offers.
+  next = advanceWorld(next);
+  // The focus nations decide how to approach the player.
   next = runFocusAi(next, rng);
 
   // The others only drift and have the odd incident.
@@ -123,5 +125,5 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
   }
   next = { ...next, diplomacy: { ...next.diplomacy, countries: moved } };
   for (const n of notable.slice(0, WORLD.maxIncidentLogs)) next = logIncident(next, n.id, n.worse);
-  return advanceWorld(next);
+  return next;
 }

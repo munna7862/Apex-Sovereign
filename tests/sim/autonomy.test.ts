@@ -1,3 +1,5 @@
+import { performAction } from '../../src/sim/diplomacy/ai';
+import { Rng } from '../../src/sim/engine/rng';
 import { expect, it } from 'vitest';
 import { advanceDays, countriesInConflict, dispatch, parseSave, serializeSave, type ForeignLink } from '../../src/sim';
 import { advanceWorld } from '../../src/sim/diplomacy/autonomy';
@@ -55,4 +57,33 @@ it('responds to a powerful player declaring a country an enemy', () => {
   if (!result.ok) throw Error(result.error);
   expect(advanceWorld(result.state).diplomacy.globe.nations.CAN!.goal).toBe('security');
   expect(advanceWorld(game).diplomacy.globe.nations.CAN!.goal).toBe('commerce');
+});
+
+it('checks an outstanding offer against the partner economy after war losses', () => {
+  const game = newGame({ country: 'SGP' });
+  const offered = performAction(game, 'MMR', 'offerDeal', new Rng(game.rng));
+  const command = { type: 'ACCEPT_OFFER', offerId: offered.diplomacy.offers[0]!.id } as const;
+  expect(dispatch(offered, command).ok).toBe(true);
+  offered.diplomacy.globe.links.push({ from: 'CHN', to: 'MMR', kind: 'war', since: 0, until: 180 });
+  expect(dispatch(advanceWorld(offered), command).ok).toBe(false);
+});
+
+it('isolates escalation rolls from unrelated rivalries', () => {
+  const game = newGame();
+  const enemy = (from: string, to: string): ForeignLink => ({ from, to, kind: 'enemy', since: 0, until: 270 });
+  const result = (seed: number, links: ForeignLink[]) =>
+    advanceWorld({
+      ...game,
+      meta: { ...game.meta, seed },
+      clock: { ...game.clock, tick: 90 },
+      diplomacy: { ...game.diplomacy, globe: { nations: {}, links, news: [] } },
+    }).diplomacy.globe.links.find((l) => l.from === 'CHN' && l.to === 'MMR')!.kind;
+  const pair = enemy('CHN', 'MMR');
+  const outcomes = new Set<string>();
+  for (let seed = 1; seed <= 80; seed++) {
+    const single = result(seed, [pair]);
+    outcomes.add(single);
+    expect(result(seed, [enemy('BRA', 'ARG'), pair])).toBe(single);
+  }
+  expect(outcomes).toEqual(new Set(['enemy', 'war']));
 });

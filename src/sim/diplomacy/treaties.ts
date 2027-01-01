@@ -77,10 +77,13 @@ export const tradeCap = (id: CountryId, nation?: GameState['nation'], scale = 1)
     ? (scenarioFor(id).gdpUsd / nation.baseline.gdpUsd) * START_GDP * PARTNER_GDP_CAP
     : (COUNTRY_CONTENT[id]?.gdp ?? 0) * USD_BN_TO_CRORE * PARTNER_GDP_CAP);
 
+export const currentTradeCap = (state: GameState, id: CountryId) =>
+  tradeCap(id, state.nation, state.diplomacy.globe.nations[id]?.economy);
+
 export function tradeSizesFor(state: GameState, id: CountryId): { size: TradeSize; value: number }[] {
   return (Object.keys(TRADE_SIZES) as TradeSize[])
     .map((size) => ({ size, value: tradeValue(state, size) }))
-    .filter((o) => o.value <= tradeCap(id, state.nation, state.diplomacy.globe.nations[id]?.economy));
+    .filter((o) => o.value <= currentTradeCap(state, id));
 }
 
 export interface TradeEffect {
@@ -127,7 +130,7 @@ export function tradeAcceptance(
     { label: 'Reputation', value: (state.diplomacy.reputation - 55) / 250 },
     {
       label: 'Size of deal',
-      value: -0.5 * (value / Math.max(1, tradeCap(id, state.nation, state.diplomacy.globe.nations[id]?.economy))),
+      value: -0.5 * (value / Math.max(1, currentTradeCap(state, id))),
     },
   ];
   const blocked = cs.sanctioned || atWarWithCountry(state, id) || cs.relation < -30;
@@ -592,6 +595,8 @@ export function validateOffer(state: GameState, offerId: string): string | null 
   if (atWarWithCountry(state, id)) return `You are at war with ${name(id)}.`;
   if (countryState(state, id).sanctioned) return `You have sanctioned ${name(id)}; lift the sanctions first.`;
   if (hasTreaty(state, id, 'enemy')) return 'End the rivalry first.';
+  if (offer.type === 'trade' && (offer.terms.value ?? 0) > currentTradeCap(state, id))
+    return `${name(id)}’s economy is too small for that contract.`;
   if (offer.type === 'trade' && activeTrade(state).length >= MAX_TRADE_TREATIES) {
     return `You can hold at most ${MAX_TRADE_TREATIES} trade contracts.`;
   }
