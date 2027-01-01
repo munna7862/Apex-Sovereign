@@ -1,13 +1,13 @@
 import type { CountryId, SectorId } from '../content/ids';
 import { RIVALS } from '../content/ids';
-import { COUNTRY_CONTENT, FOCUS_IDS, type CountryContent } from '../content/world';
+import { COUNTRY_CONTENT, focusCountries, nearby, type CountryContent } from '../content/world';
 import { groupIndian } from '../engine/numberFormat';
 import type { Rng } from '../engine/rng';
 import { declarationChance } from '../military/rivals';
 import { MAX_WARS, startWar } from '../military/war';
 import { clamp } from '../security/unrest';
 import { appendLog } from '../state/log';
-import { AI_ACTIONS, INDIA, type AiAction, type AiDecision, type GameState, type Offer } from '../state/types';
+import { AI_ACTIONS, type AiAction, type AiDecision, type GameState, type Offer } from '../state/types';
 import { AI, ideologyMatch, MAX_OFFERS, MAX_TRADE_TREATIES, OFFER_DAYS, PACT_YEARS } from './constants';
 import {
   addIncident,
@@ -45,13 +45,14 @@ export function scoreActions(state: GameState, id: CountryId, noise: number): Ai
   const deterrence = state.military.deterrence / 100;
   const aggression = content.aggression / 100;
   const tension = state.diplomacy.worldTension / 100;
-  const hasPact = hasTreaty(state, id, 'nonAggression');
+  const hasPact = hasTreaty(state, id, 'alliance') || hasTreaty(state, id, 'nonAggression');
   const offersFrom = state.diplomacy.offers.filter((o) => o.from === id).length;
 
   const w = AI;
   const u = {} as Utilities;
   const canOffer =
     cs.relation > 5 &&
+    !hasTreaty(state, id, 'enemy') &&
     !cs.sanctioned &&
     offersFrom === 0 &&
     state.diplomacy.offers.length < MAX_OFFERS &&
@@ -68,6 +69,7 @@ export function scoreActions(state: GameState, id: CountryId, noise: number): Ai
   const canPact =
     cs.relation > 15 &&
     !hasPact &&
+    !hasTreaty(state, id, 'enemy') &&
     !cs.sanctioned &&
     offersFrom === 0 &&
     state.diplomacy.offers.length < MAX_OFFERS &&
@@ -142,7 +144,8 @@ export function performAction(state: GameState, id: CountryId, action: AiAction,
       if (!pick) return state;
       const sector = content.strengths[Math.floor(rng.next() * content.strengths.length)] as SectorId;
       // No offer India could not accept: it already holds a contract with this country in that sector.
-      if (activeTrade(state).some((t) => partnerOf(t) === id && t.terms.sector === sector)) return state;
+      if (activeTrade(state).some((t) => partnerOf(t, state.diplomacy.player) === id && t.terms.sector === sector))
+        return state;
       return raiseOffer(state, id, 'trade', 3, { sector, value: tradeValue(state, pick.size) });
     }
     case 'seekPact':
@@ -150,7 +153,7 @@ export function performAction(state: GameState, id: CountryId, action: AiAction,
     case 'threaten': {
       let next = adjustRelation(state, id, AI.threatRelation);
       next = addIncident(next, id, 8);
-      if (content.neighbour) {
+      if (nearby(state.diplomacy.player, content)) {
         next = {
           ...next,
           security: { ...next.security, borderTension: clamp(next.security.borderTension + 3, 0, 100) },
@@ -159,18 +162,18 @@ export function performAction(state: GameState, id: CountryId, action: AiAction,
       return appendLog(next, {
         severity: 'warning',
         category: 'diplomacy',
-        title: `${name(id)} issues a warning to India`,
-        body: `${name(id)}’s government has made pointed statements about India’s conduct. A strong, visible military makes such talk less likely.`,
+        title: `${name(id)} issues a warning to ${state.nation.name}`,
+        body: `${name(id)}’s government has made pointed statements about ${state.nation.name}’s conduct. A strong, visible military makes such talk less likely.`,
       });
     }
     case 'sanction': {
-      let next = signTreaty(state, { type: 'sanctions', parties: [id, INDIA], years: 1 });
+      let next = signTreaty(state, { type: 'sanctions', parties: [id, state.diplomacy.player], years: 1 });
       next = addIncident(next, id, 6);
       return appendLog(next, {
         severity: 'critical',
         category: 'diplomacy',
-        title: `${name(id)} imposes sanctions on India`,
-        body: `${name(id)} has restricted trade with India for a year. Growth will suffer until relations improve and the measures lapse.`,
+        title: `${name(id)} imposes sanctions on ${state.nation.name}`,
+        body: `${name(id)} has restricted trade with ${state.nation.name} for a year. Growth will suffer until relations improve and the measures lapse.`,
       });
     }
     case 'declareWar':
@@ -220,7 +223,7 @@ function raiseOffer(
 export function runFocusAi(state: GameState, rng: Rng): GameState {
   let next = state;
   const ai: Record<CountryId, AiDecision> = { ...state.diplomacy.ai };
-  for (const id of FOCUS_IDS) {
+  for (const id of focusCountries(state)) {
     const noise = rng.range(-AI.noise, AI.noise);
     const acts = rng.chance(AI.actionRate);
     const warRoll = rng.chance(declarationChance(next, id));

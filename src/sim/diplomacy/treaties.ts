@@ -7,8 +7,9 @@ import type { Rng } from '../engine/rng';
 import { addModifier } from '../politics/policy';
 import { clamp } from '../security/unrest';
 import { appendLog } from '../state/log';
-import { INDIA, type GameState, type Offer, type TradeTerms, type Treaty } from '../state/types';
+import { type GameState, type Offer, type TradeTerms, type Treaty } from '../state/types';
 import {
+  ALLIANCE_MIN,
   AID,
   AID_COOLDOWN,
   BREAK_PENALTY,
@@ -37,6 +38,7 @@ import {
   countryState,
   hasTreaty,
   patchCountry,
+  sanctionsIndia,
   relationOf,
   treatiesWith,
 } from './relations';
@@ -54,7 +56,8 @@ export const adjustReputation = (state: GameState, delta: number): GameState => 
 });
 
 /** The country on the other side of a treaty with India. */
-export const partnerOf = (t: Treaty): CountryId => (t.parties[0] === INDIA ? t.parties[1] : t.parties[0]);
+export const partnerOf = (t: Treaty, player = 'IND'): CountryId =>
+  t.parties[0] === player ? t.parties[1] : t.parties[0];
 
 /** Sector trade contracts (the Diplomacy screen's); goods supply contracts (the Trade Market's) carry a good instead. */
 export const activeTrade = (state: GameState): Treaty[] =>
@@ -156,13 +159,48 @@ export function pactAcceptance(state: GameState, id: CountryId): { chance: numbe
 // --- Validation -------------------------------------------------------------------------------------------
 
 const known = (state: GameState, id: CountryId): string | null =>
-  COUNTRY_CONTENT[id] ? annexedProblem(state, id) : `Unknown country ${id}.`;
+  Object.hasOwn(state.diplomacy.countries, id) ? annexedProblem(state, id) : `Unknown country ${id}.`;
+
+export type Alignment = 'alliance' | 'enemy';
+export function validateAlignment(state: GameState, id: CountryId, kind: Alignment): string | null {
+  const problem = known(state, id);
+  if (problem) return problem;
+  if (hasTreaty(state, id, 'alliance') || hasTreaty(state, id, 'enemy')) return 'End the existing alignment first.';
+  if (atWarWithCountry(state, id)) return 'Make peace first.';
+  if (kind === 'enemy') return null;
+  if (countryState(state, id).sanctioned || sanctionsIndia(state, id)) return 'Sanctions prevent an alliance.';
+  if (relationOf(state, id) < ALLIANCE_MIN)
+    return `Reach +${ALLIANCE_MIN} relations first. Open an embassy or send aid.`;
+  return null;
+}
+
+export function setAlignment(state: GameState, id: CountryId, kind: Alignment): GameState {
+  let next = state;
+  if (kind === 'enemy') {
+    next = breakTreatiesForWar(next, id);
+    next = { ...next, diplomacy: { ...next.diplomacy, offers: next.diplomacy.offers.filter((o) => o.from !== id) } };
+    next = adjustRelation(next, id, Math.min(0, -60 - relationOf(next, id)));
+  } else {
+    next = adjustRelation(next, id, 15);
+  }
+  next = signTreaty(next, { type: kind, parties: [state.diplomacy.player, id], years: null });
+  return appendLog(next, {
+    severity: kind === 'enemy' ? 'warning' : 'info',
+    category: 'diplomacy',
+    title: kind === 'enemy' ? `${name(id)} declared an enemy` : `Alliance formed with ${name(id)}`,
+    body:
+      kind === 'enemy'
+        ? 'Friendly agreements have ended. Trade is blocked while the rivalry lasts. Relations will take time to recover.'
+        : 'Both countries pledge peace. Allied support strengthens deterrence.',
+  });
+}
 
 function validateProposal(state: GameState, id: CountryId): string | null {
   const unknown = known(state, id);
   if (unknown) return unknown;
   const cs = countryState(state, id);
   if (atWarWithCountry(state, id)) return `You are at war with ${name(id)}.`;
+  if (hasTreaty(state, id, 'enemy')) return 'End the rivalry first.';
   if (cs.sanctioned) return `You have sanctioned ${name(id)}; lift the sanctions first.`;
   if (cs.proposalReadyTick > state.clock.tick) {
     return `${name(id)} has not forgotten the last refusal. Try again in ${cs.proposalReadyTick - state.clock.tick} days.`;
@@ -188,7 +226,7 @@ export function validateTrade(
   if (activeTrade(state).length >= MAX_TRADE_TREATIES) {
     return `You can hold at most ${MAX_TRADE_TREATIES} trade contracts.`;
   }
-  if (activeTrade(state).some((t) => partnerOf(t) === id && t.terms.sector === sector)) {
+  if (activeTrade(state).some((t) => partnerOf(t, state.diplomacy.player) === id && t.terms.sector === sector)) {
     return `You already have a ${sector} contract with ${name(id)}.`;
   }
   return null;
@@ -207,6 +245,7 @@ export function validateEmbassy(state: GameState, id: CountryId): string | null 
   const cs = countryState(state, id);
   if (cs.embassy) return `You already have an embassy in ${name(id)}.`;
   if (atWarWithCountry(state, id)) return `You are at war with ${name(id)}.`;
+  if (hasTreaty(state, id, 'enemy')) return 'End the rivalry first.';
   if (cs.sanctioned) return `You have sanctioned ${name(id)}.`;
   if (cs.relation < -50) return `${name(id)} will not receive an embassy while relations are this poor.`;
   if (state.nation.treasury < EMBASSY.cost) return 'The treasury cannot cover the cost of an embassy.';
@@ -226,6 +265,7 @@ export function validateAid(state: GameState, id: CountryId, size: AidSize): str
 export function validateSanctions(state: GameState, id: CountryId): string | null {
   const unknown = known(state, id);
   if (unknown) return unknown;
+  if (hasTreaty(state, id, 'alliance')) return 'End the alliance first.';
   if (countryState(state, id).sanctioned) return `${name(id)} is already under sanctions.`;
   return null;
 }
@@ -239,7 +279,7 @@ export function validateLift(state: GameState, id: CountryId): string | null {
 export function validateBreak(state: GameState, treatyId: string): string | null {
   const t = state.diplomacy.treaties.find((x) => x.id === treatyId);
   if (!t) return 'That treaty no longer exists.';
-  if (t.parties[0] !== INDIA) return 'India cannot cancel measures imposed by others.';
+  if (t.parties[0] !== state.diplomacy.player) return `${state.nation.name} cannot cancel measures imposed by others.`;
   if (t.type === 'sanctions') return 'Lift the sanctions instead.';
   return null;
 }
@@ -273,7 +313,7 @@ export function signTreaty(state: GameState, spec: NewTreaty): GameState {
     diplomacy: { ...state.diplomacy, treaties: [...state.diplomacy.treaties, treaty] },
     nextId: state.nextId + 1,
   };
-  const partner = spec.parties[0] === INDIA ? spec.parties[1] : spec.parties[0];
+  const partner = spec.parties[0] === state.diplomacy.player ? spec.parties[1] : spec.parties[0];
   const days = spec.years === null ? null : spec.years * DAYS_PER_YEAR;
 
   if (spec.type === 'trade' && spec.terms?.sector && spec.terms.value) {
@@ -310,7 +350,7 @@ export function signTreaty(state: GameState, spec: NewTreaty): GameState {
     next = patchCountry(next, partner, { embassy: true });
     next = adjustRelation(next, partner, SIGN_RELATION.embassy);
   } else if (spec.type === 'sanctions') {
-    if (spec.parties[0] === INDIA) {
+    if (spec.parties[0] === state.diplomacy.player) {
       next = patchCountry(next, partner, { sanctioned: true });
       const power = COUNTRY_CONTENT[partner]?.power ?? 20;
       next = addModifier(
@@ -350,9 +390,10 @@ export function endTreaty(state: GameState, treatyId: string): GameState {
     diplomacy: { ...state.diplomacy, treaties: state.diplomacy.treaties.filter((x) => x.id !== treatyId) },
     modifiers: state.modifiers.filter((m) => m.source !== `treaty-${treatyId}`),
   };
-  const partner = partnerOf(t);
+  const partner = partnerOf(t, state.diplomacy.player);
   if (t.type === 'embassy') next = patchCountry(next, partner, { embassy: false });
-  if (t.type === 'sanctions' && t.parties[0] === INDIA) next = patchCountry(next, partner, { sanctioned: false });
+  if (t.type === 'sanctions' && t.parties[0] === state.diplomacy.player)
+    next = patchCountry(next, partner, { sanctioned: false });
   return next;
 }
 
@@ -360,20 +401,29 @@ export function endTreaty(state: GameState, treatyId: string): GameState {
 export function breakTreaty(state: GameState, treatyId: string): GameState {
   const t = state.diplomacy.treaties.find((x) => x.id === treatyId);
   if (!t) return state;
-  const partner = partnerOf(t);
+  const partner = partnerOf(t, state.diplomacy.player);
   const penalty = BREAK_PENALTY[t.type];
   let next = endTreaty(state, treatyId);
   next = adjustRelation(next, partner, -penalty.relation);
   if (penalty.relation >= 15) next = addIncident(next, partner, penalty.relation / 2);
   if (penalty.reputation > 0) next = adjustReputation(next, -penalty.reputation);
-  const label = t.type === 'nonAggression' ? 'non-aggression pact' : t.type === 'trade' ? 'trade contract' : 'embassy';
+  const label =
+    t.type === 'enemy'
+      ? 'rivalry'
+      : t.type === 'alliance'
+        ? 'alliance'
+        : t.type === 'nonAggression'
+          ? 'non-aggression pact'
+          : t.type === 'trade'
+            ? 'trade contract'
+            : 'embassy';
   return appendLog(next, {
     severity: penalty.reputation > 0 ? 'warning' : 'info',
     category: 'diplomacy',
     title: `Ended the ${label} with ${name(partner)}`,
     body:
       penalty.reputation > 0
-        ? `${name(partner)} protested and other capitals took note: India’s reputation as a reliable partner falls by ${penalty.reputation} points.`
+        ? `${name(partner)} protested and other capitals took note: ${state.nation.name}’s reputation as a reliable partner falls by ${penalty.reputation} points.`
         : `The ${label} with ${name(partner)} has been closed.`,
   });
 }
@@ -382,7 +432,7 @@ export function breakTreaty(state: GameState, treatyId: string): GameState {
 export function breakTreatiesForWar(state: GameState, id: CountryId): GameState {
   let next = state;
   for (const t of treatiesWith(state, id)) {
-    if (t.parties[0] !== INDIA || t.type === 'sanctions') continue;
+    if (t.parties[0] !== state.diplomacy.player || t.type === 'sanctions' || t.type === 'enemy') continue;
     next = breakTreaty(next, t.id);
   }
   return next;
@@ -418,7 +468,12 @@ export function proposeTrade(
   const value = tradeValue(state, size);
   const { chance } = tradeAcceptance(state, id, sector, value);
   if (rng.chance(chance)) {
-    const next = signTreaty(state, { type: 'trade', parties: [INDIA, id], years, terms: { sector, value } });
+    const next = signTreaty(state, {
+      type: 'trade',
+      parties: [state.diplomacy.player, id],
+      years,
+      terms: { sector, value },
+    });
     return appendLog(next, {
       severity: 'good',
       category: 'diplomacy',
@@ -438,12 +493,12 @@ export function proposeTrade(
 export function proposePact(state: GameState, rng: Rng, id: CountryId): GameState {
   const { chance } = pactAcceptance(state, id);
   if (rng.chance(chance)) {
-    const next = signTreaty(state, { type: 'nonAggression', parties: [INDIA, id], years: PACT_YEARS });
+    const next = signTreaty(state, { type: 'nonAggression', parties: [state.diplomacy.player, id], years: PACT_YEARS });
     return appendLog(next, {
       severity: 'good',
       category: 'diplomacy',
       title: `Non-aggression pact with ${name(id)}`,
-      body: `${name(id)} will not attack India for ${PACT_YEARS} years. Breaking the pact would cost India dearly in reputation.`,
+      body: `${name(id)} will not attack ${state.nation.name} for ${PACT_YEARS} years. Breaking the pact would cost ${state.nation.name} dearly in reputation.`,
     });
   }
   const next = patchCountry(state, id, { proposalReadyTick: state.clock.tick + PROPOSAL_COOLDOWN });
@@ -457,7 +512,7 @@ export function proposePact(state: GameState, rng: Rng, id: CountryId): GameStat
 
 export function openEmbassy(state: GameState, id: CountryId): GameState {
   let next: GameState = { ...state, nation: { ...state.nation, treasury: state.nation.treasury - EMBASSY.cost } };
-  next = signTreaty(next, { type: 'embassy', parties: [INDIA, id], years: null });
+  next = signTreaty(next, { type: 'embassy', parties: [state.diplomacy.player, id], years: null });
   return appendLog(next, {
     severity: 'good',
     category: 'diplomacy',
@@ -479,13 +534,13 @@ export function sendAid(state: GameState, id: CountryId, size: AidSize): GameSta
     severity: 'good',
     category: 'diplomacy',
     title: `Aid sent to ${name(id)}`,
-    body: `A ${pack.label.toLowerCase()} (${crore(pack.cost)}) was welcomed in ${name(id)}. Relations improve and India’s reputation rises.`,
+    body: `A ${pack.label.toLowerCase()} (${crore(pack.cost)}) was welcomed in ${name(id)}. Relations improve and ${state.nation.name}’s reputation rises.`,
   });
 }
 
 export function imposeSanctions(state: GameState, id: CountryId): GameState {
   const provoked = relationOf(state, id) < SANCTIONS.provokedBelow;
-  let next = signTreaty(state, { type: 'sanctions', parties: [INDIA, id], years: null });
+  let next = signTreaty(state, { type: 'sanctions', parties: [state.diplomacy.player, id], years: null });
   // Existing trade with the country ends, and so do its open offers; sanctions are not a half measure.
   for (const t of treatiesWith(next, id, 'trade')) next = endTreaty(next, t.id);
   next = { ...next, diplomacy: { ...next.diplomacy, offers: next.diplomacy.offers.filter((o) => o.from !== id) } };
@@ -498,14 +553,14 @@ export function imposeSanctions(state: GameState, id: CountryId): GameState {
     title: `Sanctions imposed on ${name(id)}`,
     body: provoked
       ? `Trade with ${name(id)} is cut off. Given the state of relations, few capitals object.`
-      : `Trade with ${name(id)} is cut off and its contracts end. Several capitals see the move as unprovoked, which costs India some reputation.`,
+      : `Trade with ${name(id)} is cut off and its contracts end. Several capitals see the move as unprovoked, which costs ${state.nation.name} some reputation.`,
   });
 }
 
 export function liftSanctions(state: GameState, id: CountryId): GameState {
   let next = state;
   for (const t of treatiesWith(state, id, 'sanctions')) {
-    if (t.parties[0] === INDIA) next = endTreaty(next, t.id);
+    if (t.parties[0] === state.diplomacy.player) next = endTreaty(next, t.id);
   }
   next = patchCountry(next, id, { sanctioned: false });
   next = adjustRelation(next, id, 10);
@@ -528,12 +583,13 @@ export function validateOffer(state: GameState, offerId: string): string | null 
   if (unknown) return unknown;
   if (atWarWithCountry(state, id)) return `You are at war with ${name(id)}.`;
   if (countryState(state, id).sanctioned) return `You have sanctioned ${name(id)}; lift the sanctions first.`;
+  if (hasTreaty(state, id, 'enemy')) return 'End the rivalry first.';
   if (offer.type === 'trade' && activeTrade(state).length >= MAX_TRADE_TREATIES) {
     return `You can hold at most ${MAX_TRADE_TREATIES} trade contracts.`;
   }
   if (
     offer.type === 'trade' &&
-    activeTrade(state).some((t) => partnerOf(t) === id && t.terms.sector === offer.terms.sector)
+    activeTrade(state).some((t) => partnerOf(t, state.diplomacy.player) === id && t.terms.sector === offer.terms.sector)
   ) {
     return `You already have a ${offer.terms.sector} contract with ${name(id)}.`;
   }
@@ -552,7 +608,7 @@ export function acceptOffer(state: GameState, offerId: string): GameState {
   };
   next = signTreaty(next, {
     type: offer.type,
-    parties: [INDIA, offer.from],
+    parties: [state.diplomacy.player, offer.from],
     years: offer.years,
     terms: offer.terms,
   });

@@ -144,7 +144,7 @@ export function OpsTab({ game }: { game: GameState }) {
               </tr>
             </thead>
             <tbody>
-              {RIVALS.map((id: RivalId) => {
+              {RIVALS.filter((id) => id !== game.diplomacy.player).map((id: RivalId) => {
                 const rival = military.rivals[id];
                 const content = RIVAL_CONTENT[id];
                 const running = military.intelOps.filter((o) => o.target === id);

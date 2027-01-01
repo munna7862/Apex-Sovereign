@@ -13,7 +13,7 @@
       "equipmentTier": "Tier {{tier}}: {{name}}"
     },
     "regions": "Police by region",
-    "national": "Police across India",
+    "national": "Police across {{nation}}",
     "nationalNote": "Strength is deployed officers per head × equipment, against the opening force (100%), weighted by population. Recruits go wherever the force per head is thinnest, and new stations wherever most officers have none; dismissals come from where the force is thickest. Pay comes out of the Home Affairs budget every month.",
     "regionsNote": "Strength is deployed officers per head × equipment, against the opening force (100%). Officers beyond their stations' capacity work at half strength. Pay comes out of the Home Affairs budget every month.",
     "strength": "Strength {{value}}",

@@ -28,8 +28,8 @@ const perRegion = (f: (r: RegionId) => number): PerRegion =>
 export const regionalPlay = (state: Pick<GameState, 'meta'>): boolean => state.meta.options.regions;
 
 /** How the inbox names a place: "the North" in regional play, "India" for national play or a national order. */
-export const placeName = (state: Pick<GameState, 'meta'>, region: RegionId | null): string =>
-  region && regionalPlay(state) ? `the ${REGION_LABELS[region]}` : 'India';
+export const placeName = (state: Pick<GameState, 'meta' | 'nation'>, region: RegionId | null): string =>
+  region && regionalPlay(state) ? `the ${REGION_LABELS[region]}` : state.nation.name;
 
 /**
  * How event text names the place an event is about ("the {region}" in content): the region in regional play, "the

@@ -1,3 +1,4 @@
+import { COUNTRY_CONTENT, isCountryId } from '../content/world';
 import { MINISTRY_CONTENT } from '../content';
 import {
   MINISTRIES,
@@ -33,7 +34,7 @@ import { openingPolice } from '../police/strength';
 import { openingDiplomacy } from '../diplomacy/opening';
 import { openingMilitary } from '../military/opening';
 import { computeSatisfaction } from '../politics/approval';
-import { applyPolicy } from '../politics/policy';
+import { addModifier, applyPolicy } from '../politics/policy';
 import { START_BORDER_TENSION, START_MILITARY_LOYALTY, START_TERROR_THREAT, START_UNREST } from '../security/constants';
 import { DIFFICULTY_RULES } from './difficulty';
 import { appendLog } from './log';
@@ -52,6 +53,7 @@ import {
 import { noReceipts } from '../finance/receipts';
 
 export interface NewGameOptions {
+  country?: string;
   seed: number;
   difficulty: Difficulty;
   presidentName: string;
@@ -151,11 +153,14 @@ export function createInitialState(options: NewGameOptions): GameState {
   if (!Number.isInteger(options.seed)) throw new Error(`Seed must be an integer, got ${options.seed}`);
   if (!Number.isInteger(options.startYear)) throw new Error(`Start year must be an integer, got ${options.startYear}`);
 
+  const player = options.country ?? 'IND';
+  if (!isCountryId(player)) throw new Error('Unknown player country');
   const profile = DIFFICULTY_RULES[options.difficulty];
   const gameOptions: GameOptions = { ...DEFAULT_OPTIONS, ...options.options };
   const startDate = { year: options.startYear, month: 1, day: 1 };
   const presidentName = normalisePresidentName(options.presidentName);
-  const ideology = options.ideology ?? DEFAULT_IDEOLOGY;
+  const home = COUNTRY_CONTENT[player]!;
+  const ideology = options.ideology ?? home.outlook;
   const strategy = options.strategy ?? DEFAULT_STRATEGY;
   const rng = new Rng(seedRng(options.seed));
 
@@ -172,7 +177,7 @@ export function createInitialState(options: NewGameOptions): GameState {
     clock: { tick: 0, date: startDate },
     rng: rng.state,
     status: { kind: 'playing' },
-    nation: { name: 'India', treasury: profile.treasury, approval: profile.approval, population: START_POPULATION },
+    nation: { name: home.name, treasury: profile.treasury, approval: profile.approval, population: START_POPULATION },
     economy: createStartingEconomy(options.difficulty),
     budget: { taxRates: { ...DEFAULT_TAX_RATES }, allocations: defaultAllocations(), lastEnactedTick: null },
     departments: openingDepartments(),
@@ -185,7 +190,7 @@ export function createInitialState(options: NewGameOptions): GameState {
     modifiers: profile.modifiers.map((m, i) => ({ ...m, id: `mod-${i}` })),
     security: openingSecurity(),
     military: openingMilitary(),
-    diplomacy: openingDiplomacy(),
+    diplomacy: openingDiplomacy(player),
     events: gameOptions.tutorial
       ? { ...emptyEvents(), scheduled: [{ eventId: TUTORIAL_EVENT, dueTick: TUTORIAL_EVENT_DAY, region: null }] }
       : emptyEvents(),
@@ -194,6 +199,22 @@ export function createInitialState(options: NewGameOptions): GameState {
     nextId: profile.modifiers.length,
   };
 
+  // India's sector mix is already baked into the original calibration.
+  if (player !== 'IND') {
+    for (const sector of home.strengths) {
+      state = addModifier(
+        state,
+        {
+          source: 'specialisation',
+          label: `${home.name} sector specialisation`,
+          kind: 'add',
+          target: `economy.growth.${sector}`,
+          value: 0.005,
+        },
+        null,
+      );
+    }
+  }
   state = applyPolicy(state, 'ideology', ideology);
   state = applyPolicy(state, 'strategy', strategy);
   state = {

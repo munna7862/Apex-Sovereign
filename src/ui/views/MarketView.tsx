@@ -279,7 +279,7 @@ function Contracts({ game }: { game: GameState }) {
             </thead>
             <tbody>
               {contracts.map((c) => {
-                const other = c.parties[0] === 'IND' ? c.parties[1] : c.parties[0];
+                const other = c.parties[0] === game.diplomacy.player ? c.parties[1] : c.parties[0];
                 const value = (c.terms.quantity ?? 0) * (c.terms.price ?? 0);
                 const delivered = game.market.deliveries[c.id];
                 const unit = c.terms.good ? GOOD_CONTENT[c.terms.good].unit : '';

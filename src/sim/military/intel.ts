@@ -54,7 +54,7 @@ export function validateIntelOp(state: GameState, kind: IntelKind, target: Rival
   if (kind === 'counterIntel') {
     return intelOps.some((o) => o.kind === 'counterIntel') ? 'A counter-intelligence sweep is already running.' : null;
   }
-  if (!target || !RIVALS.includes(target)) return 'Choose a country to target.';
+  if (target === state.diplomacy.player || !target || !RIVALS.includes(target)) return 'Choose a country to target.';
   if (rivals[target].annexed) return 'That country no longer exists as a separate state.';
   if (intelOps.some((o) => o.kind === kind && o.target === target)) return 'That operation is already running.';
   return null;

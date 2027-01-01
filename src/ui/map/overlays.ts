@@ -1,5 +1,5 @@
 import {
-  COUNTRY_LIST,
+  foreignCountries,
   countriesInConflict,
   relationOf,
   sanctionsIndia,
@@ -106,11 +106,11 @@ export function overlayFills(state: MapWorld, overlay: OverlayId): Record<string
   const trading = new Set(
     state.diplomacy.treaties
       .filter((t) => t.type === 'trade')
-      .map((t) => (t.parties[0] === 'IND' ? t.parties[1] : t.parties[0])),
+      .map((t) => (t.parties[0] === state.diplomacy.player ? t.parties[1] : t.parties[0])),
   );
   const crisis = countriesInConflict(state);
-  const fills: Record<string, string> = { IND: INDIA_FILL };
-  for (const c of COUNTRY_LIST) fills[c.id] = fillFor(state, c, overlay, trading, crisis);
+  const fills: Record<string, string> = { [state.diplomacy.player]: INDIA_FILL };
+  for (const c of foreignCountries(state)) fills[c.id] = fillFor(state, c, overlay, trading, crisis);
   return fills;
 }
 

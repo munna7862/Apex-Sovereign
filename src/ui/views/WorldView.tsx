@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { COUNTRY_CONTENT, COUNTRY_LIST, relationLevel, relationOf } from '../../sim';
+import { COUNTRY_CONTENT, foreignCountries, relationLevel, relationOf } from '../../sim';
 import { gameStore, useGame } from '../../store';
-import { t as translate } from '../i18n';
 import { OVERLAY_LEGENDS, OVERLAYS, overlayFills, overlayValue, type OverlayId } from '../map/overlays';
 import { WorldMap } from '../map/WorldMap';
 import mapStyles from '../map/world.module.css';
@@ -10,7 +9,7 @@ import gameStyles from '../screens/game.module.css';
 import { CountryPanel } from './world/CountryPanel';
 import styles from './views.module.css';
 
-const nameOf = (id: string) => (id === 'IND' ? translate('menu.eyebrow') : (COUNTRY_CONTENT[id]?.name ?? id));
+const nameOf = (id: string) => COUNTRY_CONTENT[id]?.name ?? id;
 
 export function WorldView() {
   const { t } = useTranslation();
@@ -27,9 +26,11 @@ export function WorldView() {
   );
   if (!game) return null;
 
-  const select = (id: string) => gameStore.getState().openCountry(id === 'IND' ? null : id);
+  const select = (id: string) => gameStore.getState().openCountry(id === game.diplomacy.player ? null : id);
   const matches = query.trim()
-    ? COUNTRY_LIST.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 30)
+    ? foreignCountries(game)
+        .filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
+        .slice(0, 30)
     : [];
   const crises = game.diplomacy.conflicts;
 
@@ -40,7 +41,7 @@ export function WorldView() {
           <h1 className={gameStyles.viewTitle}>{t('nav.views.world')}</h1>
           <p className={gameStyles.viewSubtitle}>
             {t('world.subtitle', {
-              countries: COUNTRY_LIST.length,
+              countries: foreignCountries(game).length,
               reputation: Math.round(game.diplomacy.reputation),
               tension: Math.round(game.diplomacy.worldTension),
             })}
@@ -76,7 +77,7 @@ export function WorldView() {
             nameOf={nameOf}
             valueOf={(id) => {
               const c = COUNTRY_CONTENT[id];
-              return c
+              return c && id !== game.diplomacy.player
                 ? overlayValue({ diplomacy: game.diplomacy, military: game.military }, c, overlay)
                 : t('world.yourCountry');
             }}
@@ -120,7 +121,7 @@ export function WorldView() {
             )}
           </div>
 
-          {selected && COUNTRY_CONTENT[selected] ? (
+          {selected && selected !== game.diplomacy.player && COUNTRY_CONTENT[selected] ? (
             <CountryPanel key={selected} game={game} id={selected} />
           ) : (
             <p className={styles.note}>{t('world.selectPrompt')}</p>

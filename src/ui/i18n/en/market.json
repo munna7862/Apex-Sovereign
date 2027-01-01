@@ -32,7 +32,7 @@
     "applyRulesLabel": "Apply the trade rules for {{good}}",
     "rulesNow": "Now: tariff {{tariff}}, {{quota}}, {{ban}}",
     "contracts": "Supply contracts",
-    "contractsNote": "Standing deals that deliver every month at the price agreed when signed. A sale ships only surplus (stock beyond what the country needs), so India can promise no more than its spare surplus; a contract that falls short costs the partner’s goodwill. India can hold {{max}}; partners sign only while relations are not cold.",
+    "contractsNote": "Standing deals that deliver every month at the price agreed when signed. A sale ships only surplus (stock beyond what the country needs), so {{nation}} can promise no more than its spare surplus; a contract that falls short costs the partner’s goodwill. {{nation}} can hold {{max}}; partners sign only while relations are not cold.",
     "noContracts": "No supply contracts.",
     "notYet": "Not yet",
     "delivered": "{{quantity}} of {{promised}} {{unit}} · {{value}}",
@@ -45,8 +45,8 @@
       "ends": "Ends"
     },
     "sides": {
-      "sell": "India sells",
-      "buy": "India buys"
+      "sell": "{{nation}} sells",
+      "buy": "{{nation}} buys"
     },
     "contractTerms": "{{side}} {{quantity}} {{unit}} of {{good}} a month at {{price}}",
     "newContract": "New contract",

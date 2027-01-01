@@ -35,7 +35,7 @@ describe('determinism', () => {
       linux: { hash: string; parts: Record<string, string> };
     } = {
       win32: {
-        hash: 'd7b95a06',
+        hash: '2833abd5',
         parts: {
           economy: '340a70c3',
           history: '19b8c0ff',
@@ -46,7 +46,7 @@ describe('determinism', () => {
         },
       },
       linux: {
-        hash: 'd7b95a06',
+        hash: '2833abd5',
         parts: {
           economy: '340a70c3',
           history: '19b8c0ff',

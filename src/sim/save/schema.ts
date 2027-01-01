@@ -1,3 +1,4 @@
+import { isCountryId, PLAYABLE_COUNTRIES } from '../content/world';
 import { z } from 'zod';
 import {
   AGENCIES,
@@ -63,6 +64,7 @@ const countryId = z.string().regex(/^[A-Z]{3}$/);
 const relationScore = z.number().min(-100).max(100);
 
 const diplomacy = z.object({
+  player: countryId.refine(isCountryId),
   countries: z.record(
     countryId,
     z.object({
@@ -222,7 +224,7 @@ const military = z.object({
 });
 
 /** Runtime validation of a loaded GameState (current schema version). Keep in sync with state/types.ts. */
-export const gameStateSchema = z.object({
+const savedState = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   meta: z.object({
     seed: uint32,
@@ -501,3 +503,9 @@ export const gameStateSchema = z.object({
   ),
   nextId: z.number().int().min(0),
 });
+export const gameStateSchema = savedState.refine(
+  ({ diplomacy: d }) =>
+    PLAYABLE_COUNTRIES.every((c) => Object.hasOwn(d.countries, c.id) === (c.id !== d.player)) &&
+    d.treaties.every((t) => t.parties.includes(d.player) && t.parties[0] !== t.parties[1]),
+  'Invalid player or foreign country roster',
+);

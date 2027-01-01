@@ -8,6 +8,7 @@ export const SAVE_FORMAT = 'india-apex-sovereign/save';
 
 /** Lightweight metadata shown in save-slot lists. */
 export interface SaveSummary {
+  country?: string;
   presidentName: string;
   difficulty: Difficulty;
   /** e.g. "14 Mar 2027" */
@@ -35,6 +36,7 @@ export function createSaveFile(state: GameState, savedAt: string): SaveFile {
     savedAt,
     checksum: hashState(state),
     summary: {
+      ...(state.diplomacy.player !== 'IND' && { country: state.nation.name }),
       presidentName: state.meta.presidentName,
       difficulty: state.meta.difficulty,
       gameDate: formatDate(state.clock.date),

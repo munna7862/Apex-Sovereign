@@ -89,7 +89,10 @@ export const SANCTIONS = {
   customsPerPower: 0.0008,
 } as const;
 
+export const ALLIANCE_MIN = 25;
 export const BREAK_PENALTY = {
+  alliance: { reputation: 12, relation: 35 },
+  enemy: { reputation: 0, relation: 0 },
   trade: { reputation: 6, relation: 15 },
   nonAggression: { reputation: 14, relation: 30 },
   embassy: { reputation: 0, relation: 5 },

@@ -36,7 +36,7 @@ export const MISSED_RELATION = 15;
 const DAYS_PER_YEAR = 365;
 
 /** Countries that can lend to India: the larger focus nations. */
-export const LENDERS: readonly CountryId[] = FOCUS_IDS.filter(
+export const LENDERS: readonly CountryId[] = [...FOCUS_IDS, 'IND'].filter(
   (id) => (COUNTRY_CONTENT[id]?.gdp ?? 0) >= LENDER_MIN_GDP,
 );
 
@@ -95,17 +95,20 @@ export const outstanding = (state: Pick<GameState, 'economy'>): number =>
 
 /** Why a lender will not lend at all, or null. */
 export function lenderProblem(state: GameState, lender: LoanLender): string | null {
-  if (state.economy.loans.some((l) => l.lender === lender)) return `India already owes ${lenderName(lender)}.`;
+  if (state.economy.loans.some((l) => l.lender === lender))
+    return `${state.nation.name} already owes ${lenderName(lender)}.`;
   if (lender === INTL_LENDER) {
     return state.diplomacy.reputation < INTL_MIN_REPUTATION
-      ? 'The international lender will not lend while India’s reputation is this low.'
+      ? `The international lender will not lend while ${state.nation.name}’s reputation is this low.`
       : null;
   }
   const name = lenderName(lender);
-  if (!LENDERS.includes(lender)) return `${name} does not lend to India.`;
-  if (atWarWithCountry(state, lender)) return `India is at war with ${name}.`;
+  if (lender === state.diplomacy.player || !LENDERS.includes(lender))
+    return `${name} does not lend to ${state.nation.name}.`;
+  if (atWarWithCountry(state, lender)) return `${state.nation.name} is at war with ${name}.`;
   const cs = countryState(state, lender);
-  if (cs.sanctioned || sanctionsIndia(state, lender)) return `Sanctions stand between India and ${name}.`;
+  if (cs.sanctioned || sanctionsIndia(state, lender))
+    return `Sanctions stand between ${state.nation.name} and ${name}.`;
   if (!cs.embassy) return `Open an embassy in ${name} to borrow from it.`;
   if (cs.relation < LENDER_RELATION) return `Relations with ${name} are too cool for a loan.`;
   return null;
@@ -117,7 +120,7 @@ export function validateLoan(state: GameState, lender: LoanLender, amount: numbe
   if (!Number.isInteger(years) || years < 1 || years > MAX_LOAN_YEARS) {
     return `A loan runs from 1 to ${MAX_LOAN_YEARS} years.`;
   }
-  if (state.economy.loans.length >= MAX_LOANS) return `India can carry at most ${MAX_LOANS} loans.`;
+  if (state.economy.loans.length >= MAX_LOANS) return `${state.nation.name} can carry at most ${MAX_LOANS} loans.`;
   const problem = lenderProblem(state, lender);
   if (problem) return problem;
   if (amount > lenderCap(lender)) return `${lenderName(lender)} lends at most ${crore(lenderCap(lender))}.`;
@@ -178,7 +181,7 @@ export function settleLoans(state: GameState): GameState {
         {
           severity: 'info',
           title: 'Loan repaid',
-          body: `India repaid ${crore(loan.principal)} to ${lenderName(loan.lender)} on time.`,
+          body: `${state.nation.name} repaid ${crore(loan.principal)} to ${lenderName(loan.lender)} on time.`,
         },
       );
       continue;
@@ -191,7 +194,7 @@ export function settleLoans(state: GameState): GameState {
     next = appendLog(next, {
       severity: 'warning',
       title: 'Loan repayment missed',
-      body: `The treasury could not repay ${crore(loan.principal)} to ${lenderName(loan.lender)}. The sum was rolled into public debt at the market rate, and India's reputation suffers.`,
+      body: `The treasury could not repay ${crore(loan.principal)} to ${lenderName(loan.lender)}. The sum was rolled into public debt at the market rate, and ${state.nation.name}'s reputation suffers.`,
     });
   }
   return next;

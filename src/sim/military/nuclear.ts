@@ -77,8 +77,8 @@ export function setDoctrine(state: GameState, doctrine: NuclearDoctrine): GameSt
     title: doctrine === 'firstUse' ? 'Doctrine changed: first use reserved' : 'Doctrine changed: No First Use',
     body:
       doctrine === 'firstUse'
-        ? 'India now reserves the right to use nuclear weapons first. Deterrence rises, but the neighbours and many voters are alarmed.'
-        : 'India again pledges never to use nuclear weapons first.',
+        ? `${state.nation.name} now reserves the right to use nuclear weapons first. Deterrence rises, but the neighbours and many voters are alarmed.`
+        : `${state.nation.name} again pledges never to use nuclear weapons first.`,
   });
 }
 
@@ -160,7 +160,7 @@ export function advanceProgram(state: GameState): GameState {
         next = appendLog(next, {
           severity: 'warning',
           category: 'military',
-          title: 'India is a nuclear-armed state',
+          title: `${state.nation.name} is a nuclear-armed state`,
           body: 'The first warhead is complete. National pride runs high and rivals are deterred, but trading partners impose sanctions for three years.',
         });
       }
@@ -189,9 +189,9 @@ export function validateNuclearStrike(state: GameState, warId: string): string |
   const war = activeWar(state, warId);
   if (!war) return 'That war is over.';
   if (war.status !== 'active') return 'The enemy has already capitulated.';
-  if (program.warheads < 1) return 'India has no nuclear warheads.';
+  if (program.warheads < 1) return `${state.nation.name} has no nuclear warheads.`;
   if (program.doctrine === 'noFirstUse') {
-    return 'India’s doctrine is No First Use. Change the doctrine before ordering a first strike.';
+    return `${state.nation.name}’s doctrine is No First Use. Change the doctrine before ordering a first strike.`;
   }
   return null;
 }
@@ -258,7 +258,7 @@ export function nuclearStrike(state: GameState, warId: string): GameState {
     severity: 'critical',
     category: 'military',
     title: 'Nuclear weapon used',
-    body: `India has used a nuclear weapon against ${name}. The war is over, but the world’s response is severe: near-universal sanctions for five years, a collapse of trust at home and hostile neighbours.`,
+    body: `${state.nation.name} has used a nuclear weapon against ${name}. The war is over, but the world’s response is severe: near-universal sanctions for five years, a collapse of trust at home and hostile neighbours.`,
   });
   if (next.meta.difficulty === 'hard') {
     return endGame(

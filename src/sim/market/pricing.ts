@@ -1,7 +1,7 @@
 import { GOOD_CONTENT } from '../content/goods';
 import type { CountryId, GoodId } from '../content/ids';
-import { COUNTRY_CONTENT, FOCUS_IDS } from '../content/world';
-import { atWarWithCountry, countryState, relationOf, sanctionsIndia } from '../diplomacy/relations';
+import { COUNTRY_CONTENT, FOCUS_IDS, nearby } from '../content/world';
+import { atWarWithCountry, hasTreaty, countryState, relationOf, sanctionsIndia } from '../diplomacy/relations';
 import type { GameState } from '../state/types';
 import {
   MIN_TRADE_RELATION,
@@ -22,16 +22,17 @@ export type TradeSide = 'sell' | 'buy';
 type PriceInputs = Pick<GameState, 'diplomacy' | 'market'>;
 
 /** The countries India can trade goods with: the focus nations. */
-export const TRADE_PARTNERS: readonly CountryId[] = FOCUS_IDS;
+export const TRADE_PARTNERS: readonly CountryId[] = [...FOCUS_IDS, 'IND'];
 
 /** Why a country will not trade goods with India now, or null. */
 export function partnerProblem(state: Pick<GameState, 'diplomacy' | 'military'>, id: CountryId): string | null {
   const c = COUNTRY_CONTENT[id];
-  if (!c || !TRADE_PARTNERS.includes(id)) return `${id} is not a trading partner.`;
-  if (atWarWithCountry(state, id)) return `India is at war with ${c.name}.`;
+  if (id === state.diplomacy.player || !c || !TRADE_PARTNERS.includes(id)) return `${id} is not a trading partner.`;
+  if (hasTreaty(state, id, 'enemy')) return 'End the rivalry to resume trade.';
+  if (atWarWithCountry(state, id)) return `${COUNTRY_CONTENT[state.diplomacy.player]!.name} is at war with ${c.name}.`;
   const cs = countryState(state, id);
-  if (cs.sanctioned) return `India has sanctions on ${c.name}.`;
-  if (sanctionsIndia(state, id)) return `${c.name} has sanctions on India.`;
+  if (cs.sanctioned) return `${COUNTRY_CONTENT[state.diplomacy.player]!.name} has sanctions on ${c.name}.`;
+  if (sanctionsIndia(state, id)) return `${c.name} has sanctions on ${COUNTRY_CONTENT[state.diplomacy.player]!.name}.`;
   if (cs.relation < MIN_TRADE_RELATION) return `Relations with ${c.name} are too poor to trade.`;
   if (!cs.embassy && cs.relation < WARM_RELATION) return `Open an embassy in ${c.name} or improve relations to trade.`;
   return null;
@@ -54,7 +55,7 @@ export function spreadOf(
   const lines: SpreadLine[] = [
     { label: 'Trading margin', value: SPREAD.base },
     { label: 'Relation', value: SPREAD.relation * relationOf(state, id) },
-    { label: 'Distance', value: c?.neighbour ? 0 : SPREAD.distance },
+    { label: 'Distance', value: c && nearby(state.diplomacy.player, c) ? 0 : SPREAD.distance },
     { label: 'Reputation', value: SPREAD.reputation * (state.diplomacy.reputation - 50) },
     {
       label: strong ? 'Strong in this sector' : 'Not a producer',

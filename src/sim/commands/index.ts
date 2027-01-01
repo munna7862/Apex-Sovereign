@@ -42,6 +42,8 @@ import {
   validateEmbassy,
   validateLift,
   validateOffer,
+  validateAlignment,
+  setAlignment,
   validatePact,
   validateSanctions,
   validateTrade,
@@ -202,6 +204,7 @@ export type Command =
   | { type: 'SET_NUCLEAR_DOCTRINE'; doctrine: NuclearDoctrine }
   | { type: 'USE_NUCLEAR_WEAPON'; warId: string }
   | { type: 'PROPOSE_TRADE'; country: CountryId; sector: SectorId; size: TradeSize; years: number }
+  | { type: 'SET_ALIGNMENT'; country: CountryId; kind: 'alliance' | 'enemy' }
   | { type: 'PROPOSE_PACT'; country: CountryId }
   | { type: 'OPEN_EMBASSY'; country: CountryId }
   | { type: 'SEND_AID'; country: CountryId; size: AidSize }
@@ -567,6 +570,11 @@ export function dispatch(state: GameState, command: Command): CommandResult {
               proposeTrade(state, rng, command.country, command.sector, command.size, command.years),
             ),
           );
+    }
+    case 'SET_ALIGNMENT': {
+      if (gameOver) return fail(state, 'The game is over.');
+      const problem = validateAlignment(state, command.country, command.kind);
+      return problem ? fail(state, problem) : ok(setAlignment(state, command.country, command.kind));
     }
     case 'PROPOSE_PACT': {
       if (gameOver) return fail(state, 'The game is over.');

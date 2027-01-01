@@ -97,6 +97,9 @@ export function fillText(state: GameState, text: string, region: RegionId | null
   const group = state.security.plots.find((p) => p.id === ref)?.group ?? 'a militant group';
   const country = (ref ? COUNTRY_CONTENT[ref]?.name : undefined) ?? 'a neighbouring state';
   return text
+    .replace(/\ban Indian\b/g, state.diplomacy.player === 'IND' ? 'an Indian' : 'a national')
+    .replace(/\bIndian\b/g, state.diplomacy.player === 'IND' ? 'Indian' : 'domestic')
+    .replace(/\bIndia\b/g, state.nation.name)
     .replaceAll('The {region}', capitalise(eventPlace(state, region)))
     .replaceAll('the {region}', eventPlace(state, region))
     .replaceAll('{region}', eventPlace(state, region))

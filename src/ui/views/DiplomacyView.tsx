@@ -4,7 +4,7 @@ import {
   addDays,
   COUNTRY_CONTENT,
   formatDate,
-  FOCUS_IDS,
+  focusCountries,
   MAX_TRADE_TREATIES,
   partnerOf,
   relationLevel,
@@ -29,7 +29,7 @@ const EXPIRING_DAYS = 180;
 const name = (id: string) => COUNTRY_CONTENT[id]?.name ?? id;
 const typeName = (type: Treaty['type']) => translate(`diplomacy.types.${type}`);
 
-function terms(t: Treaty): string {
+function terms(t: Treaty, player: string): string {
   if (t.type === 'trade' && t.terms.good) return contractTerms(t);
   if (t.type === 'trade') {
     return translate('diplomacy.tradeTerms', {
@@ -38,7 +38,7 @@ function terms(t: Treaty): string {
     });
   }
   if (t.type === 'sanctions') {
-    return t.parties[0] === 'IND'
+    return t.parties[0] === player
       ? translate('diplomacy.imposedByIndia')
       : translate('diplomacy.imposedBy', { name: name(t.parties[0]) });
   }
@@ -77,7 +77,7 @@ export function DiplomacyView() {
   const pacts = diplomacy.treaties.filter((x) => x.type === 'nonAggression');
   const embassies = diplomacy.treaties.filter((x) => x.type === 'embassy');
   const expiring = diplomacy.treaties.filter(
-    (x) => x.endTick !== null && x.parties[0] === 'IND' && x.endTick - clock.tick <= EXPIRING_DAYS,
+    (x) => x.endTick !== null && x.parties[0] === diplomacy.player && x.endTick - clock.tick <= EXPIRING_DAYS,
   );
   const measures = diplomacy.treaties.filter((x) => x.type === 'sanctions');
   const showDebug = import.meta.env.DEV;
@@ -183,11 +183,11 @@ export function DiplomacyView() {
               {expiring.map((x) => (
                 <li key={x.id}>
                   <span>
-                    {typeName(x.type)} · {name(partnerOf(x))}
+                    {typeName(x.type)} · {name(partnerOf(x, diplomacy.player))}
                     <br />
                     <span className={styles.muted}>{ends(game, x)}</span>
                   </span>
-                  <Button onClick={() => openCountry(partnerOf(x))}>{t('diplomacy.renew')}</Button>
+                  <Button onClick={() => openCountry(partnerOf(x, diplomacy.player))}>{t('diplomacy.renew')}</Button>
                 </li>
               ))}
             </ul>
@@ -211,7 +211,7 @@ export function DiplomacyView() {
                 </thead>
                 <tbody>
                   {diplomacy.treaties.map((x) => {
-                    const partner = partnerOf(x);
+                    const partner = partnerOf(x, diplomacy.player);
                     return (
                       <tr key={x.id} data-testid={`treaty-${x.type}-${partner}`}>
                         <td>{typeName(x.type)}</td>
@@ -220,10 +220,10 @@ export function DiplomacyView() {
                             {name(partner)}
                           </button>
                         </td>
-                        <td>{terms(x)}</td>
+                        <td>{terms(x, diplomacy.player)}</td>
                         <td>{ends(game, x)}</td>
                         <td>
-                          {x.parties[0] === 'IND' && x.type !== 'sanctions' ? (
+                          {x.parties[0] === diplomacy.player && x.type !== 'sanctions' ? (
                             confirming === x.id ? (
                               <span className={mapStyles.actions}>
                                 <Button
@@ -266,7 +266,7 @@ export function DiplomacyView() {
             <ul className={mapStyles.list}>
               {measures.map((x) => (
                 <li key={x.id}>
-                  {terms(x)} · {name(partnerOf(x))}
+                  {terms(x, diplomacy.player)} · {name(partnerOf(x, diplomacy.player))}
                 </li>
               ))}
             </ul>
@@ -302,7 +302,7 @@ export function DiplomacyView() {
                 </tr>
               </thead>
               <tbody>
-                {FOCUS_IDS.map((id) => {
+                {focusCountries(game).map((id) => {
                   const d = diplomacy.ai[id];
                   const relation = relationOf(game, id);
                   return (

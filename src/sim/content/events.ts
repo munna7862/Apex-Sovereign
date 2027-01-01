@@ -11,7 +11,7 @@ import unrestJson from '../../../content/events/unrest.json';
 import groupsJson from '../../../content/groups.json';
 import { MODIFIER_TARGETS } from '../engine/modifiers';
 import { STAT_IDS, type StatId } from '../events/stats';
-import { COUNTRY_PICKS, EVENT_CATEGORIES, MINISTRIES, OPERATION_KINDS, REGIONS, TREATY_TYPES } from './ids';
+import { COUNTRY_PICKS, EVENT_CATEGORIES, MINISTRIES, OPERATION_KINDS, REGIONS } from './ids';
 import { isCountryId } from './world';
 
 /**
@@ -83,7 +83,7 @@ const effectSchema = z.discriminatedUnion('type', [
   /** Signs a treaty with the country the event is about. */
   z.strictObject({
     type: z.literal('treaty'),
-    kind: z.enum(TREATY_TYPES.filter((t) => t !== 'sanctions') as ['trade', 'nonAggression', 'embassy']),
+    kind: z.enum(['trade', 'nonAggression', 'embassy']),
     years: z.number().int().positive().default(3),
   }),
   /** Immediate nudge to the national corruption index. */

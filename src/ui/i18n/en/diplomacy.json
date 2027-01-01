@@ -5,12 +5,14 @@
     "hideDebug": "Hide AI debug",
     "types": {
       "trade": "Trade contract",
+      "alliance": "Alliance",
+      "enemy": "Enemy",
       "nonAggression": "Non-aggression pact",
       "embassy": "Embassy",
       "sanctions": "Sanctions"
     },
     "tradeTerms": "{{sector}} · {{value}} a year",
-    "imposedByIndia": "Imposed by India",
+    "imposedByIndia": "Imposed by {{nation}}",
     "imposedBy": "Imposed by {{name}}",
     "openEnded": "Open-ended",
     "endsOn": "{{date}} ({{months}} mo)",
@@ -44,7 +46,7 @@
     "expiringLabel": "Expiring deals",
     "renew": "Renew",
     "active": "Active treaties",
-    "noTreaties": "No treaties yet. Open the World screen, pick a country, and propose a trade contract, a pact or an embassy.",
+    "noTreaties": "No treaties yet. Open the World screen, pick a country, and form an alliance, declare an enemy or negotiate a deal.",
     "columns": {
       "type": "Type",
       "country": "Country",
@@ -76,7 +78,7 @@
   },
   "aiDebug": {
     "title": "AI debug: why each nation chose its action",
-    "note": "Utility = weighted relation, power ratio, ideology match and India’s deterrence, plus noise. The highest utility wins; a nation acts in only some months, and a rival’s war also needs the declaration roll.",
+    "note": "Utility = weighted relation, power ratio, ideology match and {{nation}}’s deterrence, plus noise. The highest utility wins; a nation acts in only some months, and a rival’s war also needs the declaration roll.",
     "acted": "Acted: {{action}}",
     "preferred": "Preferred: {{action}}",
     "notYet": "Not evaluated yet",
@@ -84,7 +86,7 @@
       "offerDeal": "Offer a deal",
       "seekPact": "Seek a pact",
       "threaten": "Threaten",
-      "sanction": "Sanction India",
+      "sanction": "Sanction {{nation}}",
       "declareWar": "Declare war",
       "idle": "Do nothing"
     },

@@ -34,7 +34,7 @@
       },
       "options": {
         "title": "Game options",
-        "body": "Chosen on the New Game screen. Regional play (on by default): you build, power and police the six regions one by one. Switch it off to run one India: the screens show national figures, and every order goes where it is needed most (facilities where coverage is thinnest, officers where the force per head is thinnest); the regions still exist underneath, so unrest can boil over in one part of the country. No wars: no country can attack India and India cannot declare war. No riots: unrest is held at {{riotCap}}, below every riot. Calm months: at most one random event fires in a calendar month (follow-ups to your decisions still arrive); with fewer crises the term is easier. Guided tutorial: a tour of the first month with a practice decision."
+        "body": "Chosen on the New Game screen. Regional play (on by default): you build, power and police the six regions one by one. Switch it off to run one {{nation}}: the screens show national figures, and every order goes where it is needed most (facilities where coverage is thinnest, officers where the force per head is thinnest); the regions still exist underneath, so unrest can boil over in one part of the country. No wars: no country can attack {{nation}} and {{nation}} cannot declare war. No riots: unrest is held at {{riotCap}}, below every riot. Calm months: at most one random event fires in a calendar month (follow-ups to your decisions still arrive); with fewer crises the term is easier. Guided tutorial: a tour of the first month with a practice decision."
       },
       "approval": {
         "title": "Approval",
@@ -54,7 +54,7 @@
       },
       "taxes": {
         "title": "Taxes",
-        "body": "Income tax, corporate tax, GST and customs. Higher rates raise revenue but slow growth and annoy voters. Each budget can move a rate by at most 5 points. What a tax raises also depends on the economy: more people in work pay more income tax and buy more, a shift toward industry and tech widens every base, a better business climate lifts corporate tax, shortages cut GST, and corruption lets people evade (a well-run Tax administration collects more). Customs follows the tariffs you set on the Trade Market (weighted by what India imports, crude oil above all), and trade contracts add to it. Non-tax revenue grows with power sold at home beyond the start, power exports, state plants’ profits and the tolls and fares on new highways and rail links. Every revenue row on the Budget screen has a “Why?” breakdown."
+        "body": "Income tax, corporate tax, GST and customs. Higher rates raise revenue but slow growth and annoy voters. Each budget can move a rate by at most 5 points. What a tax raises also depends on the economy: more people in work pay more income tax and buy more, a shift toward industry and tech widens every base, a better business climate lifts corporate tax, shortages cut GST, and corruption lets people evade (a well-run Tax administration collects more). Customs follows the tariffs you set on the Trade Market (weighted by what {{nation}} imports, crude oil above all), and trade contracts add to it. Non-tax revenue grows with power sold at home beyond the start, power exports, state plants’ profits and the tolls and fares on new highways and rail links. Every revenue row on the Budget screen has a “Why?” breakdown."
       },
       "gdp": {
         "title": "GDP and growth",
@@ -94,7 +94,7 @@
       },
       "ideology": {
         "title": "Ideology",
-        "body": "Your government's outlook gives lasting modifiers to the economy, approval and diplomacy, and colours how other countries see India. Changing it costs approval and is possible once a year."
+        "body": "Your government's outlook gives lasting modifiers to the economy, approval and diplomacy, and colours how other countries see {{nation}}. Changing it costs approval and is possible once a year."
       },
       "strategy": {
         "title": "Development strategy",
@@ -154,7 +154,7 @@
       },
       "borderTension": {
         "title": "Border tension",
-        "body": "How tense India's borders are, set by the most hostile neighbour. Good relations and strong deterrence keep it low; war drives it to the top."
+        "body": "How tense {{nation}}'s borders are, set by the most hostile neighbour. Good relations and strong deterrence keep it low; war drives it to the top."
       },
       "coup": {
         "title": "Army loyalty and coup risk",
@@ -186,23 +186,23 @@
       },
       "intelligence": {
         "title": "Intelligence and fog of war",
-        "body": "You never see a rival's true strength. Recon gives a snapshot that ages; sabotage weakens a rival but angers it if exposed; counter-intelligence protects India from their spies."
+        "body": "You never see a rival's true strength. Recon gives a snapshot that ages; sabotage weakens a rival but angers it if exposed; counter-intelligence protects {{nation}} from their spies."
       },
       "war": {
         "title": "War",
-        "body": "Wars are fought on fronts named for their terrain, a little every day. Victory can bring annexation or reparations; a stalemate can end in a ceasefire. Wars cost lives, money and approval as weariness grows. India can fight at most two wars at once."
+        "body": "Wars are fought on fronts named for their terrain, a little every day. Victory can bring annexation or reparations; a stalemate can end in a ceasefire. Wars cost lives, money and approval as weariness grows. {{nation}} can fight at most two wars at once."
       },
       "nuclear": {
         "title": "Nuclear programme",
-        "body": "Research, then enrichment, then warheads. Warheads add a great deal of deterrence. Using one is a catastrophe: the world turns on India, and on Hard it ends the presidency."
+        "body": "Research, then enrichment, then warheads. Warheads add a great deal of deterrence. Using one is a catastrophe: the world turns on {{nation}}, and on Hard it ends the presidency."
       },
       "relations": {
         "title": "Relations",
-        "body": "Every country's attitude to India, from −100 to +100. Each month it drifts toward a target built from its starting attitude, ideology match, treaties, your reputation, recent incidents and world tension. The Country panel's “Why?” shows each part."
+        "body": "Every country's attitude to {{nation}}, from −100 to +100. Each month it drifts toward a target built from its starting attitude, ideology match, treaties, your reputation, recent incidents and world tension. The Country panel's “Why?” shows each part."
       },
       "reputation": {
         "title": "Reputation",
-        "body": "India's standing in the world, 0–100. Breaking a pact or contract costs it dearly; honoured treaties, embassies and aid rebuild it slowly. It shifts every relation and the odds of every deal."
+        "body": "{{nation}}'s standing in the world, 0–100. Breaking a pact or contract costs it dearly; honoured treaties, embassies and aid rebuild it slowly. It shifts every relation and the odds of every deal."
       },
       "tension": {
         "title": "World tension",
@@ -210,11 +210,11 @@
       },
       "trade": {
         "title": "Trade contracts",
-        "body": "A contract boosts one sector of India's economy and customs revenue for one, three or five years. Acceptance is a roll with odds shown in advance. You can hold up to {{maxTrade}} contracts at once."
+        "body": "A contract boosts one sector of {{nation}}'s economy and customs revenue for one, three or five years. Acceptance is a roll with odds shown in advance. You can hold up to {{maxTrade}} contracts at once."
       },
       "pacts": {
         "title": "Non-aggression pacts",
-        "body": "A pact lasts {{pactYears}} years. While it holds, that country cannot declare war on India. Breaking it costs heavy reputation."
+        "body": "A pact lasts {{pactYears}} years. While it holds, that country cannot declare war on {{nation}}. Breaking it costs heavy reputation."
       },
       "measures": {
         "title": "Embassies, aid and sanctions",

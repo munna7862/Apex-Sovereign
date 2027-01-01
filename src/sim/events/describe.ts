@@ -117,7 +117,7 @@ export function describeEffect(
     }
     case 'reputation':
       return {
-        text: `India’s reputation ${signed(effect.delta * severity, 0)}`,
+        text: `${state.nation.name}’s reputation ${signed(effect.delta * severity, 0)}`,
         tone: effect.delta > 0 ? 'good' : 'bad',
       };
     case 'worldTension':

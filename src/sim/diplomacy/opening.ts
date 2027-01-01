@@ -1,13 +1,13 @@
-import { COUNTRY_LIST } from '../content/world';
+import { baseRelation, foreignCountries } from '../content/world';
 import type { CountryState, DiplomacyState } from '../state/types';
 import { START_REPUTATION } from './constants';
 
 /** Every country starts at its content relation with no treaties, offers or incidents. Draws nothing from the RNG. */
-export function openingDiplomacy(): DiplomacyState {
+export function openingDiplomacy(player = 'IND'): DiplomacyState {
   const countries: Record<string, CountryState> = {};
-  for (const c of COUNTRY_LIST) {
+  for (const c of foreignCountries({ diplomacy: { player } })) {
     countries[c.id] = {
-      relation: c.relation,
+      relation: baseRelation(player, c),
       incidents: 0,
       embassy: false,
       sanctioned: false,
@@ -16,6 +16,7 @@ export function openingDiplomacy(): DiplomacyState {
     };
   }
   return {
+    player,
     countries,
     treaties: [],
     offers: [],
