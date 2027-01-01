@@ -1,5 +1,5 @@
-import { RIVAL_CONTENT, UNIT_CONTENT } from '../content/military';
-import { DOMAINS, RIVALS, UNITS, type DomainId, type RivalId, type UnitId } from '../content/ids';
+import { RIVAL_CONTENT, UNIT_CONTENT, WAR_COUNTRIES } from '../content/military';
+import { DOMAINS, UNITS, type DomainId, type RivalId, type UnitId } from '../content/ids';
 import type { MilitaryState, RivalState } from '../state/types';
 import { START_COUNTER_INTEL, START_DETERRENCE, START_MORALE, START_READINESS } from './constants';
 
@@ -43,7 +43,7 @@ export function openingMilitary(scale = 1, landlocked = false, population = Infi
     counterIntel: START_COUNTER_INTEL,
     intelOps: [],
     fundingRatio: 1.02,
-    rivals: Object.fromEntries(RIVALS.map((r) => [r, openingRival(r)])) as Record<RivalId, RivalState>,
+    rivals: Object.fromEntries(WAR_COUNTRIES.map((r) => [r, openingRival(r)])) as Record<RivalId, RivalState>,
     wars: [],
     warHistory: [],
     nuclear: {

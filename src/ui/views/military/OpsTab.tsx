@@ -1,3 +1,4 @@
+import { useOpponents } from './useOpponents';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,7 +14,6 @@ import {
   relationLevel,
   relationOf,
   RIVAL_CONTENT,
-  RIVALS,
   strengthView,
   type DrillKind,
   type GameState,
@@ -43,6 +43,7 @@ function describeStrength(view: StrengthView): string {
 }
 
 export function OpsTab({ game }: { game: GameState }) {
+  const { selector, opponents } = useOpponents(game);
   const { t } = useTranslation();
   const { military, clock } = game;
   const { dispatch } = gameStore.getState();
@@ -132,6 +133,7 @@ export function OpsTab({ game }: { game: GameState }) {
             max: MAX_INTEL_OPS,
           })}
         </p>
+        {selector}
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -144,7 +146,7 @@ export function OpsTab({ game }: { game: GameState }) {
               </tr>
             </thead>
             <tbody>
-              {RIVALS.filter((id) => id !== game.diplomacy.player).map((id: RivalId) => {
+              {opponents.map((id: RivalId) => {
                 const rival = military.rivals[id];
                 const content = RIVAL_CONTENT[id];
                 const running = military.intelOps.filter((o) => o.target === id);

@@ -147,6 +147,22 @@
     "intelLabel": "Intelligence operations",
     "opTarget": "{{op}}: {{country}}"
   },
+  "campaign": {
+    "choose": "Choose a country",
+    "original": "Original rivals",
+    "home": "Your support (+{{bonus}}%) · {{countries}}",
+    "away": "Opposing support (+{{bonus}}%) · {{countries}}",
+    "occupation": "Occupied territories",
+    "resistance": "{{name}} · {{value}}% resistance",
+    "cost": "Resistance rises by 3 points a month, or 6 during war. At 100% the territory regains independence.",
+    "relief": "Fund relief (−25 points) · {{cost}}",
+    "release": "Grant independence to {{name}}",
+    "return": "The territory will recover its share of national output and population. Existing sanctions will continue.",
+    "rankings": "Global military rankings",
+    "rank": "Your rank is {{rank}} of {{count}}. Foreign estimates use starting forces and the defence index. Recon provides more precise intelligence.",
+    "position": "Rank",
+    "estimate": "Estimated strength"
+  },
   "war": {
     "odds": {
       "undefended": "Undefended",

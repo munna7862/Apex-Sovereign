@@ -1,6 +1,6 @@
 import { COUNTRY_CONTENT, FOCUS_IDS } from '../content/world';
 import type { CountryId } from '../content/ids';
-import { adjustRelation, atWarWithCountry, countryState, sanctionsIndia } from '../diplomacy/relations';
+import { adjustRelation, isAnnexed, atWarWithCountry, countryState, sanctionsIndia } from '../diplomacy/relations';
 import { adjustReputation } from '../diplomacy/treaties';
 import { interestRateFor, lastDeficitRatio, nominalGdp } from '../economy/model';
 import { groupIndian } from '../engine/numberFormat';
@@ -105,6 +105,7 @@ export function lenderProblem(state: GameState, lender: LoanLender): string | nu
   const name = lenderName(lender);
   if (lender === state.diplomacy.player || !LENDERS.includes(lender))
     return `${name} does not lend to ${state.nation.name}.`;
+  if (isAnnexed(state, lender)) return 'That country no longer exists as a separate state.';
   if (atWarWithCountry(state, lender)) return `${state.nation.name} is at war with ${name}.`;
   const cs = countryState(state, lender);
   if (cs.sanctioned || sanctionsIndia(state, lender))

@@ -23,9 +23,11 @@
     "crises_one": " · {{count}} regional crisis",
     "crises_other": " · {{count}} regional crises",
     "overlay": "Map overlay",
-    "overlays": { "relation": "Relation", "power": "Power", "trade": "Trade", "war": "War" },
+    "overlays": { "relation": "Relation", "power": "Power", "trade": "Trade", "war": "War", "control": "Control" },
     "legendLabel": "Legend",
     "legend": {
+      "controlled": "Under your control",
+      "independent": "Independent",
       "hostile": "Hostile",
       "cool": "Cool",
       "neutral": "Neutral",

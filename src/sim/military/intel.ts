@@ -1,5 +1,5 @@
 import { RIVAL_CONTENT } from '../content/military';
-import { INTEL_KINDS, RIVALS, type IntelKind, type RivalId } from '../content/ids';
+import { INTEL_KINDS, type IntelKind, type RivalId } from '../content/ids';
 import { EVENT_CONTENT } from '../content/events';
 import { intelligenceSkill } from '../departments/quality';
 import { allEfficiencies } from '../economy/model';
@@ -54,7 +54,8 @@ export function validateIntelOp(state: GameState, kind: IntelKind, target: Rival
   if (kind === 'counterIntel') {
     return intelOps.some((o) => o.kind === 'counterIntel') ? 'A counter-intelligence sweep is already running.' : null;
   }
-  if (target === state.diplomacy.player || !target || !RIVALS.includes(target)) return 'Choose a country to target.';
+  if (target === state.diplomacy.player || !target || !Object.hasOwn(RIVAL_CONTENT, target))
+    return 'Choose a country to target.';
   if (rivals[target].annexed) return 'That country no longer exists as a separate state.';
   if (intelOps.some((o) => o.kind === kind && o.target === target)) return 'That operation is already running.';
   return null;

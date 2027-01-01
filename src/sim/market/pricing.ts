@@ -1,7 +1,14 @@
 import { GOOD_CONTENT } from '../content/goods';
 import type { CountryId, GoodId } from '../content/ids';
 import { COUNTRY_CONTENT, FOCUS_IDS, nearby } from '../content/world';
-import { atWarWithCountry, hasTreaty, countryState, relationOf, sanctionsIndia } from '../diplomacy/relations';
+import {
+  isAnnexed,
+  atWarWithCountry,
+  hasTreaty,
+  countryState,
+  relationOf,
+  sanctionsIndia,
+} from '../diplomacy/relations';
 import type { GameState } from '../state/types';
 import {
   MIN_TRADE_RELATION,
@@ -29,6 +36,7 @@ export function partnerProblem(state: Pick<GameState, 'diplomacy' | 'military'>,
   const c = COUNTRY_CONTENT[id];
   if (id === state.diplomacy.player || !c || !TRADE_PARTNERS.includes(id)) return `${id} is not a trading partner.`;
   if (hasTreaty(state, id, 'enemy')) return 'End the rivalry to resume trade.';
+  if (isAnnexed(state, id)) return 'That country no longer exists as a separate state.';
   if (atWarWithCountry(state, id)) return `${COUNTRY_CONTENT[state.diplomacy.player]!.name} is at war with ${c.name}.`;
   const cs = countryState(state, id);
   if (cs.sanctioned) return `${COUNTRY_CONTENT[state.diplomacy.player]!.name} has sanctions on ${c.name}.`;

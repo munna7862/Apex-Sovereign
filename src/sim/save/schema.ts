@@ -1,3 +1,4 @@
+import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
 import { isCountryId, PLAYABLE_COUNTRIES } from '../content/world';
 import { z } from 'zod';
 import {
@@ -17,7 +18,6 @@ import {
   PLANTS,
   POLICE_UNITS,
   REGIONS,
-  RIVALS,
   SERVICE_IDS,
   type ServiceId,
   SECTORS,
@@ -151,7 +151,7 @@ const front = z.object({ index: z.number().int().min(0), progress: z.number().mi
 
 const war = z.object({
   id: z.string(),
-  rival: z.enum(RIVALS),
+  rival: z.enum(WAR_COUNTRIES),
   declaredBy: z.enum(['india', 'rival']),
   startedTick: tick,
   status: z.enum(['active', 'terms']),
@@ -209,26 +209,27 @@ const military = z.object({
     z.object({
       id: z.string(),
       kind: z.enum(INTEL_KINDS),
-      target: z.enum(RIVALS).nullable(),
+      target: z.enum(WAR_COUNTRIES).nullable(),
       startedTick: tick,
       endsTick: tick,
     }),
   ),
   fundingRatio: z.number().min(0),
   rivals: keyed(
-    RIVALS,
+    WAR_COUNTRIES,
     z.object({
       strength: z.number().min(0),
       readiness: score,
       recoverUntilTick: tick.nullable(),
       sighting: z.object({ tick, strength: z.number().min(0), readiness: score }).nullable(),
       annexed: z.boolean(),
+      resistance: score.optional(),
     }),
   ),
   wars: z.array(war),
   warHistory: z.array(
     z.object({
-      rival: z.enum(RIVALS),
+      rival: z.enum(WAR_COUNTRIES),
       startedTick: tick,
       endedTick: tick,
       outcome: z.enum(['victory', 'ceasefire', 'peace', 'defeat', 'nuclear']),
@@ -535,7 +536,15 @@ const savedState = z.object({
   nextId: z.number().int().min(0),
 });
 export const gameStateSchema = savedState.refine(
-  ({ diplomacy: d }) =>
+  ({ diplomacy: d, military: m }) =>
+    m.rivals[d.player as keyof typeof m.rivals]?.annexed === false &&
+    m.wars.every(
+      (w) =>
+        w.rival !== d.player &&
+        !m.rivals[w.rival].annexed &&
+        w.fronts.length === RIVAL_CONTENT[w.rival].fronts.length &&
+        w.fronts.every((f, i) => f.index === i),
+    ) &&
     PLAYABLE_COUNTRIES.every((c) => Object.hasOwn(d.countries, c.id) === (c.id !== d.player)) &&
     !Object.hasOwn(d.globe.nations, d.player) &&
     [...d.globe.links, ...d.globe.news].every((l) => l.from !== d.player && l.to !== d.player) &&

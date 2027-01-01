@@ -1,4 +1,5 @@
 import type { System } from '../engine/system';
+import { settleOccupations } from '../military/campaign';
 import { deterrenceTarget } from '../military/deterrence';
 import { completeDrills } from '../military/drills';
 import { completeProduction, patchMilitary, settleForces } from '../military/forces';
@@ -37,7 +38,7 @@ export const militaryMonthlySystem: System = {
     let next = settleForces(state);
     next = updateRivals(next, rng);
     next = advanceProgram(next);
-    next = settleWars(next, rng);
+    next = settleOccupations(settleWars(next, rng));
 
     // Deterrence: the drills’ boost fades back toward what the army and arsenal support.
     const m = next.military;

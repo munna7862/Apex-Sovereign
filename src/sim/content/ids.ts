@@ -223,7 +223,8 @@ export type UnitId = (typeof UNITS)[number];
  * also ordinary countries in content/countries.json (the diplomacy layer), keyed by the same ISO code.
  */
 export const RIVALS = ['CHN', 'PAK', 'MMR', 'BGD', 'LKA'] as const;
-export type RivalId = (typeof RIVALS)[number];
+import type scenarios from '../../../content/scenarios.json';
+export type RivalId = keyof typeof scenarios;
 
 /** ISO 3166 alpha-3 code from content/countries.json (validated at load in content/world.ts). */
 export type CountryId = string;

@@ -1,7 +1,11 @@
+import { useOpponents } from './useOpponents';
+import { GlobalCampaign, Coalition } from './GlobalCampaign';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   atWarWith,
+  campaignShares,
+  coalition,
   frontOdds,
   groupIndian,
   MAX_WARS,
@@ -9,7 +13,6 @@ import {
   reparationsFor,
   RIVAL_CONTENT,
   hasTreaty,
-  RIVALS,
   WAR,
   warScore,
   allEfficiencies,
@@ -49,6 +52,8 @@ function WarCard({ game, war }: { game: GameState; war: War }) {
   const { t } = useTranslation();
   const { dispatch } = gameStore.getState();
   const content = RIVAL_CONTENT[war.rival];
+  const shares = campaignShares(game, war.rival);
+  const support = coalition(game, war.rival);
   const score = warScore(war);
   const fronts = frontOdds(game, war);
   // Fog of war: the enemy is judged only by what intelligence can see (strengthView), never its true strength.
@@ -60,7 +65,7 @@ function WarCard({ game, war }: { game: GameState; war: War }) {
       : { strength: (view.low + view.high) / 2, readiness: sighted?.readiness ?? 70, annexed: false };
   const enemyOn = (index: number): number | null => {
     const front = content.fronts[war.fronts[index]?.index ?? -1];
-    return estimate && front ? enemyFrontPower(estimate, front) : null;
+    return estimate && front ? enemyFrontPower(estimate, front) * (1 + support.away.bonus) : null;
   };
   const trend =
     war.status === 'terms' ? 'capitulated' : score > 15 ? 'advancing' : score < -15 ? 'fallingBack' : 'stalemate';
@@ -80,6 +85,7 @@ function WarCard({ game, war }: { game: GameState; war: War }) {
         <span className={styles.tag}>{t(`war.trend.${trend}`)}</span>
       </div>
 
+      <Coalition game={game} id={war.rival} />
       <BarRow label={t('war.score')} value={`${score > 0 ? '+' : ''}${score.toFixed(0)}`}>
         <CentreBar value={score} label={t('war.scoreAgainst', { country: content.name })} />
       </BarRow>
@@ -144,8 +150,8 @@ function WarCard({ game, war }: { game: GameState; war: War }) {
           </div>
           <p className={styles.note}>
             {t('war.annexNote', {
-              gdp: (content.gdpShare * 100).toFixed(1),
-              population: (content.populationShare * 100).toFixed(1),
+              gdp: (shares.gdpShare * 100).toFixed(1),
+              population: (shares.populationShare * 100).toFixed(1),
               region: placePhrase(game.meta.options.regions ? content.region : null),
             })}
           </p>
@@ -167,6 +173,7 @@ function WarCard({ game, war }: { game: GameState; war: War }) {
 }
 
 export function WarTab({ game }: { game: GameState }) {
+  const { selector, opponents } = useOpponents(game);
   const { t } = useTranslation();
   const { military } = game;
   const { dispatch } = gameStore.getState();
@@ -199,6 +206,7 @@ export function WarTab({ game }: { game: GameState }) {
 
       <Panel title={t('war.declare')} className={gameStyles.span8}>
         <p className={styles.note}>{t('war.declareNote', { cost: formatCrore(WAR.mobilisation) })}</p>
+        {selector}
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -210,7 +218,7 @@ export function WarTab({ game }: { game: GameState }) {
               </tr>
             </thead>
             <tbody>
-              {RIVALS.filter((id) => id !== game.diplomacy.player).map((id) => {
+              {opponents.map((id) => {
                 const content = RIVAL_CONTENT[id];
                 const block = cannotDeclare(id);
                 return (
@@ -258,9 +266,11 @@ export function WarTab({ game }: { game: GameState }) {
         )}
       </Panel>
 
+      <GlobalCampaign game={game} />
       {confirm && (
         <Modal title={t('war.confirmTitle', { country: RIVAL_CONTENT[confirm].name })} onClose={() => setConfirm(null)}>
           <p>{RIVAL_CONTENT[confirm].summary}</p>
+          <Coalition game={game} id={confirm} />
           <ul className={styles.effects}>
             <li data-tone="bad">{t('war.confirm.mobilisation', { cost: formatCrore(WAR.mobilisation) })}</li>
             <li data-tone="bad">{t('war.confirm.approval')}</li>

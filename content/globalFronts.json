@@ -1,0 +1,36 @@
+{
+  "inland": [
+    {
+      "name": "Ground front",
+      "terrain": "plains",
+      "share": 0.65,
+      "weights": { "land": 0.7, "air": 0.2, "sea": 0, "strategic": 0.1 }
+    },
+    {
+      "name": "Air campaign",
+      "terrain": "plains",
+      "share": 0.35,
+      "weights": { "land": 0.1, "air": 0.8, "sea": 0, "strategic": 0.1 }
+    }
+  ],
+  "coastal": [
+    {
+      "name": "Ground front",
+      "terrain": "plains",
+      "share": 0.45,
+      "weights": { "land": 0.7, "air": 0.2, "sea": 0, "strategic": 0.1 }
+    },
+    {
+      "name": "Air campaign",
+      "terrain": "plains",
+      "share": 0.3,
+      "weights": { "land": 0.1, "air": 0.8, "sea": 0, "strategic": 0.1 }
+    },
+    {
+      "name": "Naval campaign",
+      "terrain": "coast",
+      "share": 0.25,
+      "weights": { "land": 0, "air": 0.2, "sea": 0.7, "strategic": 0.1 }
+    }
+  ]
+}

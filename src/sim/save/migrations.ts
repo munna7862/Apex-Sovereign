@@ -1,3 +1,4 @@
+import { openingMilitary } from '../military/opening';
 import { openingEnergy } from '../energy/grid';
 import { openingIndustry, openingMarket } from '../industry/flows';
 import { openingInfrastructure } from '../infrastructure/coverage';
@@ -105,6 +106,14 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     return { ...v15, schemaVersion: 16, market: { ...v15.market, deliveries: {} } };
   },
   // Keep pre-profile campaigns in their original units, including international games.
+  20: (state) => {
+    const old = state as { military: { rivals: object } };
+    return {
+      ...old,
+      schemaVersion: 21,
+      military: { ...old.military, rivals: { ...openingMilitary().rivals, ...old.military?.rivals } },
+    };
+  },
   19: (state) => {
     const old = state as { diplomacy: object };
     return { ...old, schemaVersion: 20, diplomacy: { ...old.diplomacy, globe: { nations: {}, links: [], news: [] } } };
