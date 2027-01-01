@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
 import {
+  REGIONS,
+  policeRatio,
+  headcountRatio,
+  coverageEffect,
+  demand,
+  personnel,
   PLAYABLE_COUNTRIES,
   scenarioFor,
   countryStart,
@@ -18,9 +24,18 @@ import {
 import { newGame } from '../helpers';
 
 it('funds the actual opening network and keeps GDP conversion consistent across every start', () => {
+  const initialDemand = demand(newGame()).public;
   for (const { id } of PLAYABLE_COUNTRIES) {
     const game = newGame({ country: id });
     const s = scenarioFor(id);
+    expect(demand(game).public).toBeCloseTo(initialDemand);
+    expect(personnel(game.military.forces)).toBeLessThanOrEqual(s.population * 0.05);
+    for (const effect of ['growth', 'services', 'unrest', 'hdi'] as const)
+      expect(coverageEffect(game, effect)).toBeCloseTo(0);
+    for (const region of REGIONS) {
+      expect(policeRatio(game, region)).toBeCloseTo(1);
+      expect(headcountRatio(game, region)).toBeCloseTo(1);
+    }
     expect(game.nation.population).toBe(s.population);
     expect(game.nation.treasury).toBe(countryStart(id, 'normal').treasury);
     expect(Object.values(facilityUpkeep(game)).every((n) => n === 0)).toBe(true);

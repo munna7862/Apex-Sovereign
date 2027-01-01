@@ -120,6 +120,14 @@ const OPENING_NATIONAL = Object.fromEntries(
   ]),
 ) as Record<CoverageEffect, number>;
 
+export function openingIndex(base: Baseline, effect: CoverageEffect, region?: RegionId): number {
+  if (!base) return region === undefined ? OPENING_NATIONAL[effect] : OPENING_REGION[effect][region];
+  const counts = openingCounts(base);
+  return region === undefined
+    ? nationalIndex(counts, base.population, effect)
+    : regionIndex(counts, base.population, region, effect);
+}
+
 /** The weighted coverage of a region (or the nation) for one effect: 1 = everyone served in every weighted area. */
 export const coverageIndex = (state: WithInfrastructure, effect: CoverageEffect, region?: RegionId): number =>
   region === undefined
@@ -131,7 +139,7 @@ export const coverageIndex = (state: WithInfrastructure, effect: CoverageEffect,
  * HDI, satisfaction points, unrest points or annual growth. 0 at the start of a game.
  */
 export function coverageEffect(state: WithInfrastructure, effect: CoverageEffect, region?: RegionId): number {
-  const opening = region === undefined ? OPENING_NATIONAL[effect] : OPENING_REGION[effect][region];
+  const opening = openingIndex(state.nation.baseline, effect, region);
   return COVERAGE_IMPACT[effect] * (coverageIndex(state, effect, region) - opening);
 }
 

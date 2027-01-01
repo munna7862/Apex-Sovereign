@@ -207,7 +207,7 @@ export function createInitialState(options: NewGameOptions): GameState {
     politics: openingPolitics(ideology, strategy),
     modifiers: profile.modifiers.map((m, i) => ({ ...m, id: `mod-${i}` })),
     security: openingSecurity(),
-    military: openingMilitary(start.forces, scenarioFor(player).landlocked),
+    military: openingMilitary(start.forces, scenarioFor(player).landlocked, start.baseline.population),
     diplomacy: openingDiplomacy(player),
     events: gameOptions.tutorial
       ? { ...emptyEvents(), scheduled: [{ eventId: TUTORIAL_EVENT, dueTick: TUTORIAL_EVENT_DAY, region: null }] }

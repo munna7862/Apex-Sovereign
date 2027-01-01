@@ -16,13 +16,19 @@ export function openingRival(id: RivalId): RivalState {
   };
 }
 
-/** India’s armed forces at the start of a term. Deterministic: it draws nothing from the RNG. */
-export function openingMilitary(scale = 1, landlocked = false): MilitaryState {
+/** National armed forces at the start of a term. Deterministic: it draws nothing from the RNG. */
+export function openingMilitary(scale = 1, landlocked = false, population = Infinity): MilitaryState {
+  // Keep whole formations within the available pool of personnel, even for microstates.
+  const fullCrew = UNITS.reduce((sum, u) => sum + UNIT_CONTENT[u].start * UNIT_CONTENT[u].crew, 0);
+  const limit = (population * 0.05) / fullCrew;
   return {
     forces: Object.fromEntries(
       UNITS.map((u) => {
         const unit = UNIT_CONTENT[u];
-        const count = landlocked && unit.domain === 'sea' ? 0 : Math.round(unit.start * scale);
+        const count =
+          landlocked && unit.domain === 'sea'
+            ? 0
+            : Math.min(Math.round(unit.start * scale), Math.floor(unit.start * limit));
         return [u, count];
       }),
     ) as Record<UnitId, number>,

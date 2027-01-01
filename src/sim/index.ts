@@ -255,6 +255,7 @@ export {
   MAX_TAX_STEP,
   POPULATION_GROWTH,
   TAX_LIMITS,
+  START_GDP,
 } from './economy/constants';
 export {
   allEfficiencies,

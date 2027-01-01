@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  START_GDP,
   scenarioFor,
   countryStart,
   militaryStrength,
@@ -60,14 +61,20 @@ export function NewGame() {
   const { baseline } = start;
   const facts = [
     [t('newGame.people'), baseline.population.toLocaleString('en-US')],
-    [t('newGame.output'), currencyAmount(baseline.gdpUsd * baseline.rate, baseline.currency)],
+    [
+      t('newGame.output'),
+      currencyAmount(country === 'IND' ? START_GDP * 1e7 : baseline.gdpUsd * baseline.rate, baseline.currency),
+    ],
     [t('newGame.debt'), pct(start.debt)],
     [t('newGame.development'), baseline.hdi.toFixed(3)],
     [
       t('newGame.reserves'),
       data.reservesUsd === null ? t('newGame.unavailable') : currencyAmount(data.reservesUsd, 'USD'),
     ],
-    [t('newGame.military'), militaryStrength(openingMilitary(start.forces, data.landlocked)).toFixed(1)],
+    [
+      t('newGame.military'),
+      militaryStrength(openingMilitary(start.forces, data.landlocked, baseline.population)).toFixed(1),
+    ],
   ] as const;
   const submit = (e: FormEvent) => {
     e.preventDefault();
