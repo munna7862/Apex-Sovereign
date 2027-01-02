@@ -406,6 +406,7 @@ export {
   coalition,
   occupiedCountries,
   militaryRanking,
+  TRIBUTE,
   RELIEF_COST,
   resistanceOf,
 } from './military/campaign';
@@ -423,6 +424,9 @@ export {
   type PeaceTerms,
 } from './military/war';
 export { nuclearDeterrence, nuclearStage, programStarted, type NuclearStage } from './military/nuclear';
+export { controlAt, ruler } from './diplomacy/history';
+export { defenceBlocs, superpowers } from './diplomacy/blocs';
+export { CONFERENCE_COST } from './diplomacy/empires';
 export { foreignPower } from './diplomacy/autonomy';
 export { openingMilitary } from './military/opening';
 /** For debug hooks and tests: a rival declares war on India. */

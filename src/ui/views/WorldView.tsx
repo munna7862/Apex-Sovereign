@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { COUNTRY_CONTENT, foreignCountries, relationLevel, relationOf } from '../../sim';
+import { Timeline, WorldOrder } from './world/WorldOrder';
+import { controlAt, COUNTRY_CONTENT, foreignCountries, relationLevel, relationOf } from '../../sim';
 import { gameStore, useGame } from '../../store';
 import { OVERLAY_LEGENDS, OVERLAYS, overlayFills, overlayValue, type OverlayId } from '../map/overlays';
 import { WorldMap } from '../map/WorldMap';
@@ -19,12 +20,17 @@ export function WorldView() {
   const [overlay, setOverlay] = useState<OverlayId>('relation');
   const [query, setQuery] = useState('');
 
+  const [position, seek] = useState<number | null>(null);
+  const owners = overlay === 'control' && game ? controlAt(game, position ?? undefined) : null;
   const diplomacy = game?.diplomacy;
   const wars = game?.military.wars;
   const rivals = game?.military.rivals;
   const fills = useMemo(
-    () => (diplomacy && wars && rivals ? overlayFills({ diplomacy, military: { wars, rivals } }, overlay) : {}),
-    [diplomacy, wars, rivals, overlay],
+    () =>
+      diplomacy && wars && rivals
+        ? overlayFills({ diplomacy, military: { wars, rivals } }, overlay, owners ?? undefined)
+        : {},
+    [diplomacy, wars, rivals, overlay, owners],
   );
   if (!game) return null;
 
@@ -57,7 +63,15 @@ export function WorldView() {
           <div className={mapStyles.toolbar}>
             <div className={styles.segmented} role="group" aria-label={t('world.overlay')}>
               {OVERLAYS.map((o) => (
-                <button key={o} type="button" aria-pressed={overlay === o} onClick={() => setOverlay(o)}>
+                <button
+                  key={o}
+                  type="button"
+                  aria-pressed={overlay === o}
+                  onClick={() => {
+                    seek(null);
+                    setOverlay(o);
+                  }}
+                >
                   {t(`world.overlays.${o}`)}
                 </button>
               ))}
@@ -79,14 +93,24 @@ export function WorldView() {
             onSelect={select}
             nameOf={nameOf}
             valueOf={(id) => {
+              if (owners && owners[id])
+                return owners[id] === id
+                  ? t(id === game.diplomacy.player ? 'world.yourCountry' : 'world.legend.independent')
+                  : t('order.owner', { name: nameOf(owners[id]) });
               const c = COUNTRY_CONTENT[id];
               return c && id !== game.diplomacy.player
                 ? overlayValue({ diplomacy: game.diplomacy, military: game.military }, c, overlay)
                 : t('world.yourCountry');
             }}
           />
+          {overlay === 'control' && <Timeline game={game} index={position} seek={seek} />}
           <p className={styles.note}>{t('world.mapNote')}</p>
-          <ForeignAffairs game={game} />
+          {position === null && (
+            <>
+              <ForeignAffairs game={game} />
+              <WorldOrder game={game} />
+            </>
+          )}
         </div>
 
         <div className={mapStyles.stack}>
@@ -125,7 +149,13 @@ export function WorldView() {
             )}
           </div>
 
-          {selected && selected !== game.diplomacy.player && COUNTRY_CONTENT[selected] ? (
+          {position !== null && owners ? (
+            <p className={styles.note}>
+              {selected
+                ? t('order.historic', { name: nameOf(selected), owner: nameOf(owners[selected] ?? selected) })
+                : t('order.hint')}
+            </p>
+          ) : selected && selected !== game.diplomacy.player && COUNTRY_CONTENT[selected] ? (
             <CountryPanel key={selected} game={game} id={selected} />
           ) : (
             <p className={styles.note}>{t('world.selectPrompt')}</p>

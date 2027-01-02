@@ -29,7 +29,7 @@ import type { Modifier } from '../engine/modifiers';
 import type { RngState } from '../engine/rng';
 
 /** Bump when GameState changes shape, and register a migration in save/migrations.ts. */
-export const SCHEMA_VERSION = 21;
+export const SCHEMA_VERSION = 22;
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -513,6 +513,14 @@ export interface Sighting {
   readiness: number;
 }
 
+export type Rule = 'annex' | 'puppet' | 'protectorate';
+export interface WorldEvent {
+  tick: number;
+  kind: Rule | 'independence' | 'civilWar' | 'conference' | 'war' | 'peace';
+  from: CountryId;
+  to: CountryId;
+}
+
 export interface RivalState {
   /** True military strength on the same index as India's. Hidden from the player behind the fog of war. */
   strength: number;
@@ -522,6 +530,8 @@ export interface RivalState {
   recoverUntilTick: number | null;
   sighting: Sighting | null;
   annexed: boolean;
+  /** Missing for pre-v22 player annexations. */
+  dominion?: { owner: CountryId; rule: Rule };
   resistance?: number;
 }
 
@@ -700,6 +710,7 @@ export interface ForeignLink {
   until: number;
 }
 export interface DiplomacyState {
+  timeline: WorldEvent[];
   globe: { nations: Record<CountryId, ForeignNation>; links: ForeignLink[]; news: ForeignLink[] };
   player: CountryId;
   countries: Record<CountryId, CountryState>;

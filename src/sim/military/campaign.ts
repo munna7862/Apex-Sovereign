@@ -4,6 +4,9 @@ import { scenarioFor } from '../content/scenarios';
 import { adjustRelation, hasTreaty } from '../diplomacy/relations';
 import { appendLog } from '../state/log';
 import type { GameState } from '../state/types';
+import { independence } from '../diplomacy/empires';
+import { ruler, remember } from '../diplomacy/history';
+import { defenceBlocs } from '../diplomacy/blocs';
 import { openingRival } from './opening';
 import { patchRival } from './rivals';
 import { militaryStrength } from './strength';
@@ -53,14 +56,25 @@ export function coalition(state: GameState, target: RivalId) {
   const theirs = globe.links
     .filter((l) => l.kind === 'alliance' && (l.from === target || l.to === target))
     .map((l) => (l.from === target ? l.to : l.from) as RivalId);
+  for (const group of defenceBlocs(state)) {
+    if (group.includes(player))
+      for (const member of group) if (!ours.includes(member as RivalId)) ours.push(member as RivalId);
+    if (group.includes(target))
+      for (const member of group) if (!theirs.includes(member as RivalId)) theirs.push(member as RivalId);
+  }
   const available = (id: RivalId) =>
     id !== target &&
     id !== player &&
     !state.military.rivals[id].annexed &&
     !state.military.wars.some((w) => w.rival === id) &&
     !globe.links.some((l) => l.kind === 'war' && (l.from === id || l.to === id));
-  const side = (members: RivalId[]) => {
+  const side = (members: RivalId[], leader: string) => {
     const allies = members.filter(available);
+    for (const id of WAR_COUNTRIES) {
+      const r = state.military.rivals[id];
+      if (r.dominion?.owner === leader && r.dominion.rule === 'protectorate' && (r.resistance ?? 0) < 75)
+        allies.push(id);
+    }
     return {
       allies,
       bonus: Math.min(
@@ -70,14 +84,21 @@ export function coalition(state: GameState, target: RivalId) {
     };
   };
   return {
-    home: side(ours.filter((id) => !theirs.includes(id))),
-    away: side(theirs.filter((id) => !ours.includes(id) && !hasTreaty(state, id, 'nonAggression'))),
+    home: side(
+      ours.filter((id) => !theirs.includes(id)),
+      player,
+    ),
+    away: side(
+      theirs.filter((id) => !ours.includes(id) && !hasTreaty(state, id, 'nonAggression')),
+      target,
+    ),
   };
 }
 
 export const RELIEF_COST = 2500;
 export const resistanceOf = (state: GameState, id: RivalId) => state.military.rivals[id].resistance ?? 35;
-export const occupiedCountries = (state: GameState) => WAR_COUNTRIES.filter((id) => state.military.rivals[id].annexed);
+export const occupiedCountries = (state: GameState) =>
+  WAR_COUNTRIES.filter((id) => state.military.rivals[id].annexed && ruler(state, id) === state.diplomacy.player);
 
 export function administer(state: GameState, id: RivalId, action: 'relief' | 'release' | 'revolt') {
   const name = RIVAL_CONTENT[id].name;
@@ -86,10 +107,11 @@ export function administer(state: GameState, id: RivalId, action: 'relief' | 're
     return { ...next, nation: { ...next.nation, treasury: next.nation.treasury - RELIEF_COST } };
   }
   // Reverse the original proportional gains, preserving subsequent growth and other annexations.
-  const shares = campaignShares(state, id);
+  const rule = state.military.rivals[id].dominion?.rule ?? 'annex';
+  const shares = rule === 'annex' ? campaignShares(state, id) : { gdpShare: 0, populationShare: 0 };
   const sectors = { ...state.economy.sectors };
   for (const s of SECTORS) sectors[s] = { ...sectors[s], output: sectors[s].output / (1 + shares.gdpShare) };
-  let next = patchRival(state, id, { ...openingRival(id), resistance: 0, recoverUntilTick: state.clock.tick + 730 });
+  let next = independence(state, id);
   next = {
     ...next,
     economy: { ...next.economy, sectors },
@@ -107,18 +129,42 @@ export function administer(state: GameState, id: RivalId, action: 'relief' | 're
   });
 }
 
+export const TRIBUTE = 600;
 export function settleOccupations(state: GameState) {
   let next = state;
-  for (const id of occupiedCountries(state)) {
-    const resistance = Math.min(100, resistanceOf(next, id) + (next.military.wars.length ? 6 : 3));
-    next = resistance === 100 ? administer(next, id, 'revolt') : patchRival(next, id, { resistance });
-    if (resistance >= 75 && resistanceOf(state, id) < 75)
-      next = appendLog(next, {
-        severity: 'warning',
-        category: 'military',
-        title: `Resistance in ${RIVAL_CONTENT[id].name}`,
-        body: 'At 100% resistance this territory will regain independence. Fund relief or grant independence under Military → War.',
-      });
+  for (const id of WAR_COUNTRIES) {
+    const r = state.military.rivals[id];
+    if (!r.annexed) continue;
+    const owner = ruler(state, id),
+      mine = owner === state.diplomacy.player;
+    const rule = r.dominion?.rule ?? 'annex';
+    const fighting = mine
+      ? state.military.wars.length > 0
+      : state.diplomacy.globe.links.some((l) => l.kind === 'war' && (l.from === owner || l.to === owner));
+    const old = resistanceOf(state, id);
+    const rise = rule === 'protectorate' ? 2 : rule === 'puppet' ? 4 : 3;
+    const resistance = Math.min(100, old + rise * (fighting ? 2 : 1));
+    const name = RIVAL_CONTENT[id].name;
+    if (resistance >= 100) {
+      next = mine ? administer(next, id, 'revolt') : independence(next, id);
+      continue;
+    }
+    next = patchRival(next, id, { resistance });
+    if (resistance >= 75 && old < 75) {
+      next = remember(next, 'civilWar', owner, id);
+      if (mine)
+        next = appendLog(next, {
+          severity: 'warning',
+          category: 'military',
+          title: `Separatist uprising in ${name}`,
+          body: 'Your forces lose readiness each month. Fund relief to lower resistance below 75% or restore independence.',
+        });
+    }
+    if (!mine) continue;
+    if (resistance >= 75)
+      next = { ...next, military: { ...next.military, readiness: Math.max(0, next.military.readiness - 2) } };
+    else if (rule === 'puppet')
+      next = { ...next, nation: { ...next.nation, treasury: next.nation.treasury + TRIBUTE } };
   }
   return next;
 }

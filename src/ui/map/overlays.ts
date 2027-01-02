@@ -37,6 +37,7 @@ export type LegendId =
   | 'crisis'
   | 'sanctionsIndia'
   | 'calm'
+  | 'empire'
   | 'controlled'
   | 'independent';
 
@@ -73,6 +74,7 @@ export const OVERLAY_LEGENDS: Record<OverlayId, LegendItem[]> = {
   ],
   control: [
     { id: 'controlled', colour: INDIA_FILL },
+    { id: 'empire', colour: mix('--chakra', 65) },
     { id: 'independent', colour: NEUTRAL },
   ],
   war: [
@@ -94,7 +96,7 @@ function fillFor(state: MapWorld, c: CountryContent, overlay: OverlayId, trading
   const cs = state.diplomacy.countries[c.id];
   switch (overlay) {
     case 'control':
-      return state.military.rivals[c.id as RivalId].annexed ? INDIA_FILL : NEUTRAL;
+      return NEUTRAL;
     case 'relation':
       return relationFill(relationOf(state, c.id));
     case 'power':
@@ -113,7 +115,11 @@ function fillFor(state: MapWorld, c: CountryContent, overlay: OverlayId, trading
 }
 
 /** A fill colour for every country (and India) under the chosen overlay. */
-export function overlayFills(state: MapWorld, overlay: OverlayId): Record<string, string> {
+export function overlayFills(
+  state: MapWorld,
+  overlay: OverlayId,
+  owners?: Record<string, string>,
+): Record<string, string> {
   const trading = new Set(
     state.diplomacy.treaties
       .filter((t) => t.type === 'trade')
@@ -122,6 +128,18 @@ export function overlayFills(state: MapWorld, overlay: OverlayId): Record<string
   const crisis = countriesInConflict(state);
   const fills: Record<string, string> = { [state.diplomacy.player]: INDIA_FILL };
   for (const c of foreignCountries(state)) fills[c.id] = fillFor(state, c, overlay, trading, crisis);
+  if (overlay === 'control') {
+    const player = state.diplomacy.player;
+    for (const c of foreignCountries(state)) {
+      const r = state.military.rivals[c.id as RivalId];
+      const owner = owners?.[c.id] ?? r.dominion?.owner ?? (r.annexed ? player : c.id);
+      if (owner === c.id) continue;
+      const hue = (owner.charCodeAt(0) * 71 + owner.charCodeAt(1) * 37 + owner.charCodeAt(2) * 13) % 360;
+      const colour = owner === player ? INDIA_FILL : `hsl(${hue} 55% 48%)`;
+      fills[c.id] = colour;
+      fills[owner] = colour;
+    }
+  }
   return fills;
 }
 
@@ -129,8 +147,16 @@ export function overlayFills(state: MapWorld, overlay: OverlayId): Record<string
 export function overlayValue(state: MapWorld, c: CountryContent, overlay: OverlayId): string {
   const cs = state.diplomacy.countries[c.id];
   switch (overlay) {
-    case 'control':
-      return t(state.military.rivals[c.id as RivalId].annexed ? 'world.legend.controlled' : 'world.legend.independent');
+    case 'control': {
+      const r = state.military.rivals[c.id as RivalId];
+      return t(
+        !r.annexed
+          ? 'world.legend.independent'
+          : r.dominion && r.dominion.owner !== state.diplomacy.player
+            ? 'world.legend.empire'
+            : 'world.legend.controlled',
+      );
+    }
     case 'relation':
       return t('world.tip.relation', { value: Math.round(cs?.relation ?? 0) });
     case 'power':

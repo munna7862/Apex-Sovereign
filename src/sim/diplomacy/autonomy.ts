@@ -1,3 +1,5 @@
+import { defenceBlocs } from './blocs';
+import { WAR_COUNTRIES } from '../content/military';
 import { scenarioFor } from '../content/scenarios';
 import { COUNTRY_CONTENT, PLAYABLE_COUNTRIES, type CountryContent } from '../content/world';
 import { Rng, seedRng } from '../engine/rng';
@@ -82,6 +84,18 @@ export function advanceWorld(state: GameState): GameState {
     if (t.type === 'alliance' || t.type === 'enemy') stance.set(id, t.type === 'alliance' ? 1 : -1);
     if (t.type === 'trade') effects(id).trade++;
     if (t.type === 'sanctions' && t.parties[0] === d.player) effects(id).sanctions++;
+  }
+  for (const group of defenceBlocs(state)) for (const id of group) effects(id).allies += group.length - 2;
+  for (const id of WAR_COUNTRIES) {
+    const r = state.military.rivals[id];
+    const subject = r.dominion;
+    if (!subject || subject.owner === d.player) continue;
+    const owner = effects(subject.owner);
+    if ((r.resistance ?? 0) >= 75) {
+      owner.sanctions++;
+      owner.danger++;
+    } else if (subject.rule === 'protectorate') owner.allies++;
+    else owner.trade += subject.rule === 'annex' ? 2 : 1;
   }
   const influence = clamp((indiaPower(state) + d.reputation + stance.size * 3) / 180, 0, 1);
   const nations: Record<string, ForeignNation> = {};

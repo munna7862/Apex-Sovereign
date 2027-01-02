@@ -74,6 +74,16 @@ const foreignLink = z
   })
   .refine((l) => l.from !== l.to && l.since < l.until);
 const diplomacy = z.object({
+  timeline: z
+    .array(
+      z.object({
+        tick: tick.nonnegative(),
+        from: foreignId,
+        to: foreignId,
+        kind: z.enum(['annex', 'puppet', 'protectorate', 'independence', 'civilWar', 'conference', 'war', 'peace']),
+      }),
+    )
+    .max(180),
   globe: z.object({
     nations: z.record(
       foreignId,
@@ -223,6 +233,9 @@ const military = z.object({
       recoverUntilTick: tick.nullable(),
       sighting: z.object({ tick, strength: z.number().min(0), readiness: score }).nullable(),
       annexed: z.boolean(),
+      dominion: z
+        .object({ owner: z.enum(WAR_COUNTRIES), rule: z.enum(['annex', 'puppet', 'protectorate']) })
+        .optional(),
       resistance: score.optional(),
     }),
   ),
@@ -536,7 +549,12 @@ const savedState = z.object({
   nextId: z.number().int().min(0),
 });
 export const gameStateSchema = savedState.refine(
-  ({ diplomacy: d, military: m }) =>
+  ({ diplomacy: d, military: m, clock }) =>
+    d.timeline.every((e, i) => e.from !== e.to && e.tick <= clock.tick && e.tick >= (d.timeline[i - 1]?.tick ?? 0)) &&
+    WAR_COUNTRIES.every((id) => {
+      const r = m.rivals[id];
+      return !r.dominion || (r.annexed && !m.rivals[r.dominion.owner].annexed);
+    }) &&
     m.rivals[d.player as keyof typeof m.rivals]?.annexed === false &&
     m.wars.every(
       (w) =>

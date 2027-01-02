@@ -12,6 +12,7 @@ import {
   militaryStrength,
   reparationsFor,
   RIVAL_CONTENT,
+  TRIBUTE,
   hasTreaty,
   WAR,
   warScore,
@@ -144,11 +145,17 @@ function WarCard({ game, war }: { game: GameState; war: War }) {
             <Button onClick={() => dispatch({ type: 'SETTLE_WAR', warId: war.id, terms: 'annex' })}>
               {t('war.annex', { country: content.name })}
             </Button>
+            {(['puppet', 'protectorate'] as const).map((terms) => (
+              <Button key={terms} onClick={() => dispatch({ type: 'SETTLE_WAR', warId: war.id, terms })}>
+                {t(`order.${terms}`)}
+              </Button>
+            ))}
             <Button onClick={() => dispatch({ type: 'SETTLE_WAR', warId: war.id, terms: 'whitePeace' })}>
               {t('war.whitePeace')}
             </Button>
           </div>
           <p className={styles.note}>
+            {t('order.terms', { tribute: formatCrore(TRIBUTE) })}{' '}
             {t('war.annexNote', {
               gdp: (shares.gdpShare * 100).toFixed(1),
               population: (shares.populationShare * 100).toFixed(1),

@@ -31,7 +31,10 @@ const Countries = memo(function Countries({ fills, control }: { fills: Record<st
           d={d}
           data-id={id}
           className={styles.country}
-          style={{ fill: fills[id] ?? NEUTRAL, stroke: control && fills[id] === INDIA_FILL ? INDIA_FILL : undefined }}
+          style={{
+            fill: fills[id] ?? NEUTRAL,
+            stroke: control && (fills[id] === INDIA_FILL || fills[id]?.startsWith('hsl(')) ? fills[id] : undefined,
+          }}
         />
       ))}
     </>

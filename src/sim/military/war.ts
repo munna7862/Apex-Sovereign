@@ -1,5 +1,6 @@
 import { campaignShares, coalition, campaignForce } from './campaign';
-import { removeForeignNation } from '../diplomacy/autonomy';
+import { takeControl } from '../diplomacy/empires';
+import { remember } from '../diplomacy/history';
 import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
 import { REGIONS, SECTORS, UNITS, type RivalId, type TerrainId } from '../content/ids';
 import { hasTreaty, addIncident } from '../diplomacy/relations';
@@ -128,6 +129,12 @@ export function startWar(state: GameState, rival: RivalId, declaredBy: War['decl
   const name = RIVAL_CONTENT[rival].name;
   let next: GameState = { ...state, nextId: state.nextId + 1 };
   next = patchMilitary(next, { wars: [...next.military.wars, war] });
+  next = remember(
+    next,
+    'war',
+    declaredBy === 'india' ? state.diplomacy.player : rival,
+    declaredBy === 'india' ? rival : state.diplomacy.player,
+  );
   if (declaredBy === 'india') {
     next = { ...next, nation: { ...next.nation, treasury: next.nation.treasury - WAR.mobilisation } };
     next = addTimedModifier(
@@ -204,6 +211,7 @@ function record(state: GameState, war: War, outcome: WarRecord['outcome'], settl
 /** Ends a war and remembers how. The enemy needs two years to rebuild before it can attack again. */
 export function endWar(state: GameState, war: War, outcome: WarRecord['outcome'], settlement: string): GameState {
   let next = record(state, war, outcome, settlement);
+  if (!state.military.rivals[war.rival].annexed) next = remember(next, 'peace', state.diplomacy.player, war.rival);
   next = patchRival(next, war.rival, { recoverUntilTick: state.clock.tick + 730 });
   return next;
 }
@@ -285,7 +293,7 @@ export function acceptCeasefire(state: GameState, warId: string): GameState {
   });
 }
 
-export type PeaceTerms = 'annex' | 'reparations' | 'whitePeace';
+export type PeaceTerms = 'puppet' | 'protectorate' | 'annex' | 'reparations' | 'whitePeace';
 
 /** Reparations a defeated rival pays: a share of its economy. */
 export const reparationsFor = (state: GameState, rival: RivalId): number =>
@@ -299,6 +307,13 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
   const name = content.name;
   let next = state;
 
+  if (terms === 'puppet' || terms === 'protectorate') {
+    next = takeControl(next, state.diplomacy.player, war.rival, terms);
+    next = adjustReputation(next, terms === 'puppet' ? -8 : -3);
+    const settlement = terms === 'puppet' ? 'Installed a puppet government.' : 'Established a protectorate.';
+    next = endWar(next, war, 'victory', settlement);
+    return appendLog(next, { category: 'military', severity: 'good', title: `Victory over ${name}`, body: settlement });
+  }
   if (terms === 'annex') {
     const shares = campaignShares(state, war.rival);
     const unrest = { ...next.security.unrest };
@@ -319,10 +334,7 @@ export function settleWar(state: GameState, warId: string, terms: PeaceTerms): G
         unrest,
       },
     };
-    next = patchRival(next, war.rival, { annexed: true, resistance: 35, strength: 0, readiness: 0 });
-    next = patchMilitary(next, { intelOps: next.military.intelOps.filter((op) => op.target !== war.rival) });
-    next = removeForeignNation(next, war.rival);
-    next = dissolveTies(next, war.rival, false);
+    next = takeControl(next, state.diplomacy.player, war.rival, 'annex');
     next = addTimedModifier(
       next,
       {

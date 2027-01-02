@@ -55,7 +55,7 @@ export function declarationChance(state: GameState, id: CountryId): number {
   if (id === state.diplomacy.player || state.meta.options.noWars) return 0;
   if (!rival || rival.annexed || state.clock.tick < WAR.grace || atWarWith(state, id as RivalId)) return 0;
   if (hasTreaty(state, id, 'alliance') || hasTreaty(state, id, 'nonAggression')) return 0;
-  const aggression = COUNTRY_CONTENT[id]?.aggression ?? 0;
+  const aggression = Math.max(hasTreaty(state, id, 'enemy') ? 35 : 0, COUNTRY_CONTENT[id]?.aggression ?? 0);
   const relationFactor = clamp((20 - relationOf(state, id)) / 60, 0, 2);
   const deterrenceFactor = clamp(1 - (state.military.deterrence - 30) / 80, 0.1, 1.2);
   const mine = Math.max(militaryStrength(state.military), 1);

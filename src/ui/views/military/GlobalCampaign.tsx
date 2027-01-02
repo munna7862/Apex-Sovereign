@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RIVAL_CONTENT,
+  TRIBUTE,
+  ruler,
   coalition,
   occupiedCountries,
   RELIEF_COST,
@@ -40,6 +42,9 @@ export function Territory({ game, id }: { game: GameState; id: RivalId }) {
   const { dispatch } = gameStore.getState();
   const resistance = resistanceOf(game, id);
   const name = RIVAL_CONTENT[id].name;
+  const rule = game.military.rivals[id].dominion?.rule ?? 'annex';
+  const owner = ruler(game, id);
+  const mine = owner === game.diplomacy.player;
   return (
     <div className={styles.stack} data-testid={`occupation-${id}`}>
       <strong>{t('campaign.resistance', { name, value: resistance })}</strong>
@@ -48,24 +53,35 @@ export function Territory({ game, id }: { game: GameState; id: RivalId }) {
         value={resistance}
         label={t('campaign.occupation')}
       />
-      <p className={styles.note}>{t('campaign.cost')}</p>
-      <div className={styles.cardActions}>
-        <Button
-          disabled={resistance === 0 || game.nation.treasury < RELIEF_COST}
-          onClick={() => dispatch({ type: 'ADMINISTER', rival: id, action: 'relief' })}
-        >
-          {t('campaign.relief', { cost: formatCrore(RELIEF_COST) })}
-        </Button>
-        <Button onClick={() => setConfirm(!confirm)}>
-          {confirm ? t('common.cancel') : t('campaign.release', { name })}
-        </Button>
-      </div>
-      {confirm && (
+      <p className={styles.note}>
+        {t(!mine && rule === 'puppet' ? 'order.foreignPuppet' : `order.rule.${rule}`, {
+          owner: RIVAL_CONTENT[owner as RivalId].name,
+          tribute: formatCrore(TRIBUTE),
+        })}
+      </p>
+      {resistance >= 75 && <strong>{t(mine ? 'order.uprising' : 'order.foreignUprising')}</strong>}
+      {mine && (
         <>
-          <p className={styles.note}>{t('campaign.return')}</p>
-          <Button onClick={() => dispatch({ type: 'ADMINISTER', rival: id, action: 'release' })}>
-            {t('common.confirm')}
-          </Button>
+          <p className={styles.note}>{t('campaign.cost')}</p>
+          <div className={styles.cardActions}>
+            <Button
+              disabled={resistance === 0 || game.nation.treasury < RELIEF_COST}
+              onClick={() => dispatch({ type: 'ADMINISTER', rival: id, action: 'relief' })}
+            >
+              {t('campaign.relief', { cost: formatCrore(RELIEF_COST) })}
+            </Button>
+            <Button onClick={() => setConfirm(!confirm)}>
+              {confirm ? t('common.cancel') : t('campaign.release', { name })}
+            </Button>
+          </div>
+          {confirm && (
+            <>
+              <p className={styles.note}>{t(rule === 'annex' ? 'campaign.return' : 'order.return')}</p>
+              <Button onClick={() => dispatch({ type: 'ADMINISTER', rival: id, action: 'release' })}>
+                {t('common.confirm')}
+              </Button>
+            </>
+          )}
         </>
       )}
     </div>
