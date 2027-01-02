@@ -131,7 +131,16 @@ export function startWar(state: GameState, rival: RivalId, declaredBy: War['decl
   const war = newWar(state, rival, declaredBy);
   const name = RIVAL_CONTENT[rival].name;
   let next: GameState = { ...state, nextId: state.nextId + 1 };
-  next = patchMilitary(next, { wars: [...next.military.wars, war] });
+  const service = next.military.service;
+  next = patchMilitary(next, {
+    wars: [...next.military.wars, war],
+    service: {
+      ...service,
+      officers: service.officers.map((o) =>
+        o.post?.target === rival && o.post.duty === 'influence' ? { ...o, post: null } : o,
+      ),
+    },
+  });
   next = remember(
     next,
     'war',

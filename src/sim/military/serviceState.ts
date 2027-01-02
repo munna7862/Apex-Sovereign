@@ -1,3 +1,5 @@
+import type { RivalId } from '../content/ids';
+import { atWarWithCountry, relationOf, relationTarget } from '../diplomacy/relations';
 import { z } from 'zod';
 import { WAR_COUNTRIES } from '../content/military';
 import type { GameState } from '../state/types';
@@ -12,7 +14,7 @@ const post = z.object({ target: id, duty: z.enum(DUTIES), depth: count.max(3) })
 const officer = z
   .object({ grade: count.min(1).max(3), course: count, post: post.nullable(), held: id.nullable() })
   .refine((o) => Number(!!o.course) + Number(!!o.post) + Number(!!o.held) <= 1);
-const report = z.object({
+const reportSchema = z.object({
   tick: count,
   target: id,
   source: z.enum([...DUTIES, 'liaison', 'double', 'exposed', 'caught', 'clear', 'missed']),
@@ -29,7 +31,7 @@ export const serviceSchema = z
     prisoners: z.array(id).max(205),
     doubles: z.array(z.object({ target: id, until: count })).max(205),
     pacts: z.array(z.object({ ally: id, target: id })).max(PACT_LIMIT),
-    reports: z.array(report).max(48),
+    reports: z.array(reportSchema).max(48),
     scandals: count,
   })
   .refine(
@@ -71,4 +73,20 @@ export function stationBonus(s: GameState, id: string, preview?: Officer) {
     (a.doubles.some((d) => d.target === id && d.until > s.clock.tick) ? 0.1 : 0) +
     (a.pacts.some((p) => p.target === id) ? 0.05 : 0)
   );
+}
+
+export function report(s: GameState, target: RivalId, source: Briefing['source'], origin: RivalId | null = null) {
+  const stance = relationOf(s, target);
+  const informed = ['brief', 'liaison', 'double'].includes(source);
+  const entry: Briefing = {
+    tick: s.clock.tick,
+    target,
+    source,
+    origin,
+    stance,
+    outlook: informed ? relationTarget(s, target) : null,
+    goal: informed ? (s.diplomacy.globe.nations[target]?.goal ?? null) : null,
+    pressure: atWarWithCountry(s, target) ? 'war' : stance < -30 ? 'guarded' : stance >= 25 ? 'friendly' : 'neutral',
+  };
+  return servicePatch(s, { reports: [entry, ...s.military.service.reports].slice(0, 48) });
 }

@@ -1,3 +1,4 @@
+import { startWar } from '../../src/sim/military/war';
 import { expect, it } from 'vitest';
 import {
   advanceDays,
@@ -108,4 +109,20 @@ it('resumes the same reports, training and captures after reloading a mid-month 
   const loaded = parseSave(serializeSave(s, '2026-01-16T00:00:00.000Z'));
   if (!loaded.ok) throw Error(loaded.error);
   expect(hashState(advanceDays(loaded.save.state, 150))).toBe(hashState(advanceDays(s, 150)));
+});
+
+it('recalls influence immediately when either country declares war, keeping domestic watch', () => {
+  const s = run(recruit(post('influence')), { action: 'assign', index: 1, target: 'CHN', duty: 'watch' });
+  for (const war of [act(s, { type: 'DECLARE_WAR', rival: 'CHN' }), startWar(s, 'CHN', 'rival')]) {
+    expect(war.military.service.officers[0]!.post).toBeNull();
+    expect(war.military.service.officers[1]!.post?.duty).toBe('watch');
+    blocked(war, { action: 'assign', index: 0, target: 'CHN', duty: 'influence' });
+  }
+});
+it('reports exactly one capture when military counterintelligence intercepts a spy', () => {
+  const s = run(recruit(newGame({ seed: 4 })), { action: 'assign', index: 0, target: 'MMR', duty: 'watch' });
+  const a = advanceDays(s, 31).military.service;
+  expect(a.prisoners).toEqual(['MMR']);
+  expect(a.reports.map((r) => r.source)).toEqual(['caught']);
+  expect(a.officers[0]!.post!.depth).toBe(1);
 });

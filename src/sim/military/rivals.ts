@@ -1,3 +1,4 @@
+import { report, servicePatch } from './serviceState';
 import { RIVAL_CONTENT } from '../content/military';
 import { RIVALS, type CountryId, type RivalId } from '../content/ids';
 import { COUNTRY_CONTENT } from '../content/world';
@@ -103,7 +104,7 @@ export function updateRivals(state: GameState, rng: Rng): GameState {
           body: `Counter-intelligence caught agents of ${content.name} probing military sites. No damage was done.`,
         });
         if (watching && !m.service.prisoners.includes(id))
-          next = patchMilitary(next, { service: { ...m.service, prisoners: [...m.service.prisoners, id] } });
+          next = report(servicePatch(next, { prisoners: [...m.service.prisoners, id] }), id, 'caught');
         next = adjustRelation(next, id, -3);
       } else {
         next = patchMilitary(next, { readiness: clamp(next.military.readiness - 4, 0, 100) });

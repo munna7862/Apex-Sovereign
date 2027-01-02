@@ -1,15 +1,7 @@
 import { RIVAL_CONTENT, WAR_COUNTRIES } from '../content/military';
 import type { RivalId } from '../content/ids';
 import { intelligenceSkill } from '../departments/quality';
-import {
-  adjustRelation,
-  addIncident,
-  atWarWithCountry,
-  hasTreaty,
-  relationOf,
-  relationTarget,
-  sanctionsIndia,
-} from '../diplomacy/relations';
+import { adjustRelation, addIncident, atWarWithCountry, hasTreaty, sanctionsIndia } from '../diplomacy/relations';
 import { adjustReputation } from '../diplomacy/treaties';
 import { Rng, seedRng } from '../engine/rng';
 import { appendLog } from '../state/log';
@@ -22,7 +14,7 @@ import {
   STAFF_LIMIT,
   servicePatch,
   stationBonus,
-  type Briefing,
+  report,
   type Duty,
   type Officer,
 } from './serviceState';
@@ -179,21 +171,6 @@ export function fieldOdds(s: GameState, o: Officer) {
     : Math.min(1 - risk, 0.52 + edge - resistance);
   return { risk, success };
 }
-function report(s: GameState, target: RivalId, source: Briefing['source'], origin: RivalId | null = null) {
-  const stance = relationOf(s, target);
-  const informed = ['brief', 'liaison', 'double'].includes(source);
-  const entry: Briefing = {
-    tick: s.clock.tick,
-    target,
-    source,
-    origin,
-    stance,
-    outlook: informed ? relationTarget(s, target) : null,
-    goal: informed ? (s.diplomacy.globe.nations[target]?.goal ?? null) : null,
-    pressure: atWarWithCountry(s, target) ? 'war' : stance < -30 ? 'guarded' : stance >= 25 ? 'friendly' : 'neutral',
-  };
-  return servicePatch(s, { reports: [entry, ...s.military.service.reports].slice(0, 48) });
-}
 function observe(s: GameState, target: RivalId) {
   const { base, ready } = campaignForce(s, target);
   return patchRival(s, target, {
@@ -236,12 +213,17 @@ export function settleService(s: GameState) {
       next = report(next, target, 'exposed');
       continue;
     }
-    if (roll >= risk + success) {
+    // Military counterintelligence may already have caught a spy this month.
+    const intercepted =
+      duty === 'watch' &&
+      a.reports.some((r) => r.tick === s.clock.tick && r.target === target && r.source === 'caught');
+    if (!intercepted && roll >= risk + success) {
       next = report(next, target, duty === 'watch' ? 'clear' : 'missed');
       continue;
     }
     officers[i] = { ...o, post: { ...post, depth: Math.min(3, post.depth + 1) } };
     next = servicePatch(next, { officers });
+    if (intercepted) continue;
     if (duty === 'watch') {
       const prisoners = next.military.service.prisoners;
       if (!prisoners.includes(target)) {
