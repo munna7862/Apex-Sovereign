@@ -1,3 +1,4 @@
+import { ROUTE_LENGTH, GENERALS, FLEETS, CALL_UPS, groupsFor } from '../military/operations';
 import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
 import { RESOURCES } from '../content/ids';
 import { isCountryId, PLAYABLE_COUNTRIES } from '../content/world';
@@ -160,7 +161,25 @@ const diplomacy = z.object({
 
 const front = z.object({ index: z.number().int().min(0), progress: z.number().min(-100).max(100) });
 
+const battle = z.object({
+  general: z.enum(GENERALS),
+  groups: z
+    .array(z.object({ sector: tick.min(-1), eta: tick.min(0).max(2) }))
+    .min(4)
+    .max(8),
+  supplies: z.number().min(0).max(60),
+  convoy: tick.min(0).max(ROUTE_LENGTH),
+  air: z.boolean(),
+  fleet: z.enum(FLEETS),
+  shield: z.boolean(),
+  base: foreignId.nullable(),
+  callUp: z.enum(CALL_UPS),
+  landed: z.boolean(),
+  hits: tick.nonnegative(),
+  intercepted: tick.nonnegative(),
+});
 const war = z.object({
+  battle: battle.nullable(),
   id: z.string(),
   rival: z.enum(WAR_COUNTRIES),
   declaredBy: z.enum(['india', 'rival']),
@@ -575,6 +594,11 @@ export const gameStateSchema = savedState.refine(
     m.rivals[d.player as keyof typeof m.rivals]?.annexed === false &&
     m.wars.every(
       (w) =>
+        (!w.battle ||
+          (w.battle.groups.length === groupsFor(w.battle.callUp) &&
+            w.battle.groups.every((g) => g.sector < w.fronts.length) &&
+            w.battle.base !== d.player &&
+            w.battle.base !== w.rival)) &&
         w.rival !== d.player &&
         !m.rivals[w.rival].annexed &&
         w.fronts.length === RIVAL_CONTENT[w.rival].fronts.length &&

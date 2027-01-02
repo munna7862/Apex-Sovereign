@@ -39,7 +39,10 @@ export function settleWorldMarket(s: GameState): GameState {
     : months
       ? old.crisis
       : null;
-  const blockade = s.military.wars.some((w) => w.rival === old.blockade && w.status === 'active') ? old.blockade : null;
+  const blockade =
+    s.military.forces.frigate > 0 && s.military.wars.some((w) => w.rival === old.blockade && w.status === 'active')
+      ? old.blockade
+      : null;
   const union = old.union.filter((id) => unionEligible(s, id));
   const fighting = new Set(s.military.wars.map((w) => String(w.rival)));
   if (fighting.size) fighting.add(player);

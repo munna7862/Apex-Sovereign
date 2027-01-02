@@ -38,7 +38,7 @@ exports[`determinism > matches the golden hash of a full balanced-bot term (revi
     "police": "d8d715c4",
     "politics": "golden-part",
     "rng": "a00c2c0f",
-    "schemaVersion": "8ef29b12",
+    "schemaVersion": "89f29333",
     "security": "golden-part",
     "status": "30e0080a",
   },

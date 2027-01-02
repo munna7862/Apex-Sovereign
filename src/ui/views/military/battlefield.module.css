@@ -1,0 +1,118 @@
+.board {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  font-size: 13px;
+}
+.top,
+.axis,
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px;
+}
+.top strong {
+  font-size: 16px;
+}
+.top span {
+  color: var(--saffron);
+  font-weight: 600;
+}
+.axis {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.lane {
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  width: 100%;
+  min-height: 72px;
+  position: relative;
+  background: linear-gradient(90deg, transparent 95%, var(--border) 95%) 0 0/26px 100%;
+  border: 1px solid transparent;
+  border-bottom-color: var(--border);
+  color: var(--text);
+  cursor: pointer;
+  padding: 8px 12px;
+  font: inherit;
+}
+.lane svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.lane[data-terrain='coast'] svg {
+  background: color-mix(in srgb, var(--chakra) 16%, transparent);
+}
+.lane[aria-pressed='true'],
+.lane:hover,
+.lane:focus-visible {
+  border-color: var(--saffron);
+  outline-offset: -3px;
+}
+.lane span {
+  background: var(--surface);
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.lane span:last-child {
+  text-align: right;
+}
+.detail {
+  padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.detail p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.cards,
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 8px;
+}
+.cards p {
+  margin-top: 6px;
+}
+.status {
+  background: color-mix(in srgb, var(--chakra) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.status[data-low='true'] {
+  color: var(--danger);
+}
+.board button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .detail {
+    padding: 10px;
+  }
+  .lane {
+    padding: 6px;
+    min-height: 86px;
+  }
+  .detail button {
+    font-size: 12px;
+    min-height: 44px;
+  }
+}

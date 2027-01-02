@@ -40,6 +40,15 @@ Open **Trade Market** for the exchange rate, resource reserves, trade policy and
 
 Under **Military → War**, choose any foreign country from the selector. The original five campaigns keep their authored fronts. Other opponents have ground and air fronts, plus a naval front for coastal countries. Use the same selector in intelligence operations for recon. Global rankings use public estimates. Allies contribute up to 15% each and 40% in total to combat strength. Shared allies and allies already at war stay out.
 
+### Battlefield command
+
+On **Military → War**, leave a campaign on automatic command or appoint a general to take direct control for the rest of that war. Existing saves open in automatic mode. The interactive diagram shows each front’s progress from home to opponent along its own lane. These lanes represent combat sectors, without moving national borders until settlement.
+
+- **Troops** lets you select a sector, then move or recall a group. Four groups represent the current field force. Each additional group reinforces that sector. Groups in transit provide no bonus. The field marshal shortens movement from two days to one. Mobilise reserves or conscript once per campaign to add temporary groups at a cost in approval and money.
+- **Supply lines** starts with 20 supplies. A convoy spends 1 Mt of national fuel and ₹900 crore to deliver 24 supplies. A quartermaster, escort fleet or base with a supporting ally shortens the trip. Bases last until the host withdraws support or the war ends. Running out reduces combat power to 73% and disables interception.
+- **Air & sea** lets you assign patrols, missile defence, escorts and carriers. Every seventh day of a directly commanded campaign, a missile attack threatens four supplies and two readiness points. A supplied defence battery intercepts it. The defence chief reduces combat losses by 18% while supplied.
+- Select a coastal sector with an assigned group, infantry, a deployed fleet and air patrols to launch one **amphibious landing** for 12 points of progress. It costs eight supplies and ₹2,400 crore.
+
 When a country capitulates, choose reparations, white peace, annexation, a puppet government or a protectorate. Puppets pay ₹600 crore a month and protectorates contribute military support. Both keep their GDP and population. At 75% resistance a separatist uprising suspends support and drains readiness. This models civil war within a dependency without splitting it into provinces. Annexation transfers a balanced share of GDP and population and brings sanctions. Annexation begins at 35% resistance, rising by 3 points per month at peace or 6 at war. Relief costs ₹2,500 crore for a reduction of 25 points. At 100% the territory regains independence. You can also grant independence from its map panel or the War tab. Independence reverses territorial gains and leaves existing sanctions in place.
 
 Open **World**, select another country and use **Diplomatic stance**.
@@ -50,7 +59,7 @@ Open **World**, select another country and use **Diplomatic stance**.
 
 ## Status
 
-- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v23; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
+- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v24; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
 - **Phase 7**: Sprint 7.1, the **Android app** (Capacitor), is in progress; CI builds a debug APK on every pull request. The rest of the backlog (Parliament, states, Hindi, Steam) is re-ranked after launch.
 - **v1.0.0** (tagged 2026-10-11, Phases 1-6) was never published as builds: its release run stopped on a determinism test recorded on Windows only. Installers come from the [Releases page](https://github.com/munna7862/Power/releases) from v2.0.0 on, or build them locally with `npm run dist` (see below).
 

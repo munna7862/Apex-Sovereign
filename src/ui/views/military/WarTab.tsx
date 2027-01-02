@@ -1,3 +1,4 @@
+import { Battlefield } from './Battlefield';
 import { useOpponents } from './useOpponents';
 import { GlobalCampaign, Coalition } from './GlobalCampaign';
 import { useState } from 'react';
@@ -87,6 +88,7 @@ function WarCard({ game, war }: { game: GameState; war: War }) {
       </div>
 
       <Coalition game={game} id={war.rival} />
+      {war.status === 'active' && <Battlefield game={game} war={war} />}
       <BarRow label={t('war.score')} value={`${score > 0 ? '+' : ''}${score.toFixed(0)}`}>
         <CentreBar value={score} label={t('war.scoreAgainst', { country: content.name })} />
       </BarRow>

@@ -1,3 +1,4 @@
+import { finishOperations, mission, sectorFactor } from './operations';
 import { campaignShares, coalition, campaignForce } from './campaign';
 import { takeControl } from '../diplomacy/empires';
 import { remember } from '../diplomacy/history';
@@ -74,6 +75,7 @@ export function frontOdds(state: GameState, war: War): FrontOdds[] {
   const rival = state.military.rivals[war.rival];
   const content = RIVAL_CONTENT[war.rival];
   const support = coalition(state, war.rival);
+  const posture = mission(state, war);
   return war.fronts.map((f) => {
     const front = content.fronts[f.index];
     if (!front) throw new Error(`Rival ${war.rival} has no front ${f.index}`);
@@ -81,7 +83,7 @@ export function frontOdds(state: GameState, war: War): FrontOdds[] {
       name: front.name,
       terrain: front.terrain,
       progress: f.progress,
-      mine: frontPower(state.military, front) * (1 + support.home.bonus),
+      mine: frontPower(state.military, front) * (1 + support.home.bonus) * sectorFactor(war, f.index, posture),
       enemy: enemyFrontPower(rival, front) * (1 + support.away.bonus),
     };
   });
@@ -104,6 +106,7 @@ function newWar(state: GameState, rival: RivalId, declaredBy: War['declaredBy'])
   // An attack catches an unprepared army off guard on every front.
   const surprise = declaredBy === 'rival' ? -clamp((70 - state.military.readiness) * 0.3, 0, 12) : 0;
   return {
+    battle: null,
     id: `war-${state.nextId}`,
     rival,
     declaredBy,
@@ -437,12 +440,17 @@ function fightDay(state: GameState, war: War, rng: Rng): GameState {
   const crew = personnel(state.military.forces);
 
   const support = coalition(state, war.rival);
+  const posture = mission(state, war);
   let indiaLoss = 0;
   let enemyLoss = 0;
   const fronts = war.fronts.map((f) => {
     const front = content.fronts[f.index];
     if (!front) throw new Error(`Rival ${war.rival} has no front ${f.index}`);
-    const mine = frontPower(state.military, front) * (1 + support.home.bonus) * rng.range(1 - WAR.noise, 1 + WAR.noise);
+    const mine =
+      frontPower(state.military, front) *
+      (1 + support.home.bonus) *
+      sectorFactor(war, f.index, posture) *
+      rng.range(1 - WAR.noise, 1 + WAR.noise);
     const enemy = enemyFrontPower(rival, front) * (1 + support.away.bonus) * rng.range(1 - WAR.noise, 1 + WAR.noise);
     const round = frontRound(mine, enemy, front.terrain);
     indiaLoss += round.indiaLoss * front.share;
@@ -450,6 +458,7 @@ function fightDay(state: GameState, war: War, rng: Rng): GameState {
     return { ...f, progress: clamp(f.progress + round.progress, -100, 100) };
   });
 
+  if (war.battle?.general === 'warden' && posture.supplied) indiaLoss *= 0.82;
   const indiaCasualties = Math.round(crew * indiaLoss * 0.35);
   const enemyCasualties = Math.round(
     crew * (rival.strength / Math.max(militaryStrength(state.military), 1)) * enemyLoss * 0.35,
@@ -503,6 +512,7 @@ function fightDay(state: GameState, war: War, rng: Rng): GameState {
       ),
     },
   };
+  if (updated.battle) return finishOperations(next, updated, posture);
   return patchMilitary(next, { wars: next.military.wars.map((w) => (w.id === war.id ? updated : w)) });
 }
 

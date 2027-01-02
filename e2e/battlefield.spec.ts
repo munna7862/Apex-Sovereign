@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+import { openFresh, startGame, openView, advanceDays } from './support';
+
+test('command a coastal front, land troops and defend the depot', async ({ page }) => {
+  test.setTimeout(60000);
+  await openFresh(page);
+  await startGame(page, 'Ari', 'Easy', { country: 'USA', calmMonths: true });
+  await openView(page, 'Military');
+  await page.getByRole('tab', { name: /^War/ }).click();
+  await page.getByLabel('Choose a country').selectOption('ISL');
+  await page.getByRole('button', { name: 'Declare war on Iceland' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Declare war' }).click();
+  const board = page.getByTestId('battlefield');
+  const click = (name: string | RegExp) => board.getByRole('button', { name, exact: typeof name === 'string' }).click();
+  await click('Field marshal');
+  await click('Select Naval campaign');
+  await click(/Group 1 .*Deploy/);
+  await click(/Mobilise reserves/);
+  await click('Air & sea');
+  await click('Air patrol');
+  await click('Missile defence');
+  await click('Carrier group');
+  await advanceDays(page, 1);
+  await click('Troops');
+  await click(/Amphibious landing/);
+  await expect(board.getByRole('button', { name: /Amphibious landing/ })).toBeDisabled();
+  await click('Supply lines');
+  await click(/Send convoy/);
+  await advanceDays(page, 6);
+  await click('Air & sea');
+  await expect(board).toContainText('1 intercepted');
+  await expect(board).toContainText('0 depot hits');
+});

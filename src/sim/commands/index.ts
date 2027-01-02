@@ -51,6 +51,7 @@ import {
   validateSanctions,
   validateTrade,
 } from '../diplomacy/treaties';
+import { issueOrder, orderProblem, type Order } from '../military/operations';
 import { enactPolicy, policyProblem, type MarketPolicy } from '../market/policy';
 import { repayLoan, takeLoan, validateLoan, validateRepay } from '../finance/loans';
 import { startDrill, validateDrill } from '../military/drills';
@@ -209,6 +210,7 @@ export type Command =
   | { type: 'START_DRILL'; kind: DrillKind }
   | { type: 'LAUNCH_INTEL_OP'; kind: IntelKind; target: RivalId | null }
   | { type: 'ADMINISTER'; rival: RivalId; action: 'relief' | 'release' }
+  | { type: 'BATTLE_ORDER'; warId: string; order: Order }
   | { type: 'DECLARE_WAR'; rival: RivalId }
   | { type: 'CONFERENCE'; from: string; to: string }
   | { type: 'SUE_FOR_PEACE'; warId: string }
@@ -567,6 +569,12 @@ export function dispatch(state: GameState, command: Command): CommandResult {
       )
         return fail(state, 'Relief unavailable.');
       return ok(administer(state, command.rival, command.action));
+    }
+    case 'BATTLE_ORDER': {
+      const war = state.military.wars.find((w) => w.id === command.warId);
+      if (!war) return fail(state, 'No such campaign.');
+      const issue = orderProblem(state, war, command.order);
+      return issue ? fail(state, issue) : ok(issueOrder(state, war, command.order));
     }
     case 'DECLARE_WAR': {
       if (gameOver) return fail(state, 'The game is over.');
