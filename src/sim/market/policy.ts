@@ -44,7 +44,13 @@ export function policyProblem(s: GameState, c: MarketPolicy): string | null {
         return 'Requires an active war.';
       if (scenarioFor(s.diplomacy.player).landlocked || scenarioFor(c.country).landlocked)
         return 'Both countries need coastal access.';
-      if (!s.military.forces.frigate || s.military.readiness < 40) return 'Requires a frigate and 40 readiness.';
+      if (
+        s.military.forces.frigate <=
+          s.military.wars.filter((war) => war.status === 'active' && war.battle && war.battle.fleet !== 'port')
+            .length ||
+        s.military.readiness < 40
+      )
+        return 'Requires an available frigate and 40 readiness.';
       return s.nation.treasury < BLOCKADE_COST ? 'Insufficient treasury.' : null;
     case 'RESCUE':
       if (w.rescueUntil > s.clock.tick) return 'The stabilisation agreement is still in force.';

@@ -109,3 +109,31 @@ it('reduces combat losses under the defence chief and refuses orders after capit
   const won = advanceDays(act(newGame({ country: 'USA' }), { type: 'DECLARE_WAR', rival: 'ISL' }), 35);
   blocked(won, { kind: 'command', general: 'warden' });
 });
+
+it('allows recall and redeployment even with a negative treasury', () => {
+  const patrol = order(start(), { kind: 'air', enable: true });
+  const broke = { ...patrol, nation: { ...patrol.nation, treasury: -1 } };
+  const stopped = order(broke, { kind: 'air', enable: false });
+  expect(mission(stopped, war(stopped)).daily).toBe(0);
+  expect(plan(order(stopped, { kind: 'move', group: 1, sector: 0 })).groups[1]!.eta).toBe(1);
+  blocked(stopped, { kind: 'convoy' });
+});
+it('only credits convoy escort for days actually served', () => {
+  const escort = order(start(), { kind: 'fleet', fleet: 'escort' });
+  const sailing = order(escort, { kind: 'convoy' });
+  const port = order(sailing, { kind: 'fleet', fleet: 'port' });
+  expect(mission(port, war(port)).eta).toBe(4);
+  expect(mission(sailing, war(sailing)).eta).toBe(3);
+  expect(plan(advanceDays(port, 3)).convoy).toBeGreaterThan(0);
+  expect(plan(advanceDays(sailing, 3)).convoy).toBe(0);
+  expect(plan(advanceDays(port, 4)).convoy).toBe(0);
+});
+it('cannot commit the same frigate to a blockade and a fleet', () => {
+  const s = start();
+  const limited = { ...s, military: { ...s.military, forces: { ...s.military.forces, frigate: 1 } } };
+  const blockade = { type: 'BLOCKADE', country: 'USA' } as const;
+  const escort = { kind: 'fleet', fleet: 'escort' } as const;
+  const active = order(limited, escort);
+  expect(dispatch(active, blockade).ok).toBe(false);
+  blocked(act(limited, blockade), escort);
+});

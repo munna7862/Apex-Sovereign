@@ -36,6 +36,9 @@ export type Order =
   | { kind: 'mobilise'; level: Exclude<CallUp, 'regular'> }
   | { kind: 'landing'; sector: number };
 
+// Twelve route segments allow exactly 1, 2, 3 or 4 travel days. Progress depends
+// on the support actually assigned each day, even if a host or escort is lost.
+export const ROUTE_LENGTH = 12;
 export const ORDER_COST = { convoy: 900, base: 4000, reserve: 3000, draft: 5500, landing: 2400 };
 export const groupsFor = (level: CallUp) => (level === 'draft' ? 8 : level === 'reserve' ? 6 : 4);
 const freshGroup = () => ({ sector: -1, eta: 0 });
@@ -67,7 +70,11 @@ function assetReady(s: GameState, w: War, key: 'air' | 'fleet' | 'shield' | 'car
     if (other.id === w.id || other.status !== 'active' || !b) return false;
     return key === 'fleet' ? b.fleet !== 'port' : key === 'carrier' ? b.fleet === 'carrier' : b[key];
   });
-  return capacity > others.length;
+  const blockading =
+    key === 'fleet' &&
+    s.market.world.blockade &&
+    s.military.wars.some((war) => war.rival === s.market.world.blockade && war.status === 'active');
+  return capacity > others.length + Number(!!blockading);
 }
 export function mission(s: GameState, w: War) {
   const b = w.battle;
@@ -102,7 +109,9 @@ export function mission(s: GameState, w: War) {
     Number(shield) * 25 +
     Number(air) * 45 +
     (fleet === 'carrier' ? 80 : fleet === 'escort' ? 30 : 0);
-  return { fleet, base, air, shield, supplied, superiority, transit, consumption, daily };
+  const speed = ROUTE_LENGTH / transit;
+  const eta = Math.ceil((b?.convoy ?? 0) / speed);
+  return { fleet, base, air, shield, supplied, superiority, transit, consumption, daily, speed, eta };
 }
 export function sectorFactor(w: War, index: number, m: ReturnType<typeof mission>) {
   const b = w.battle;
@@ -143,7 +152,8 @@ export function orderProblem(s: GameState, w: War, o: Order): string | null {
       : null;
   }
   if (!b) return 'Appoint a general first.';
-  if (s.nation.treasury < orderCost(o)) return 'Insufficient treasury.';
+  const cost = orderCost(o);
+  if (cost > 0 && s.nation.treasury < cost) return 'Insufficient treasury.';
   const m = mission(s, w);
   switch (o.kind) {
     case 'move': {
@@ -212,7 +222,7 @@ export function issueOrder(s: GameState, w: War, o: Order): GameState {
       break;
     case 'convoy':
       industry = { ...industry, stocks: { ...industry.stocks, fuel: industry.stocks.fuel - 1 } };
-      b.convoy = mission(s, w).transit;
+      b.convoy = ROUTE_LENGTH;
       break;
     case 'air':
     case 'shield':
@@ -253,7 +263,7 @@ export function finishOperations(s: GameState, w: War, m: ReturnType<typeof miss
   const strike = (s.clock.tick - w.startedTick) % 7 === 0;
   const stopped = m.shield && m.supplied;
   const hit = strike && !stopped;
-  const supplies = clamp(b.supplies - m.consumption - (hit ? 4 : 0) + (b.convoy === 1 ? 24 : 0), 0, 60);
+  const supplies = clamp(b.supplies - m.consumption - (hit ? 4 : 0) + (m.eta === 1 ? 24 : 0), 0, 60);
   const battle: Battle = {
     ...b,
     base: m.base,
@@ -261,7 +271,7 @@ export function finishOperations(s: GameState, w: War, m: ReturnType<typeof miss
     air: m.air,
     fleet: m.fleet,
     supplies,
-    convoy: Math.max(0, b.convoy - 1),
+    convoy: Math.max(0, b.convoy - m.speed),
     groups: b.groups.map((g) => (g.eta ? { ...g, eta: g.eta - 1 } : g)),
     intercepted: b.intercepted + Number(strike && stopped),
     hits: b.hits + Number(hit),

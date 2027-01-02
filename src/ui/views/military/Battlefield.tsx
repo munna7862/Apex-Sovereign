@@ -185,7 +185,7 @@ export function Battlefield({ game, war }: { game: GameState; war: War }) {
                 {action(
                   { kind: 'convoy' },
                   b.convoy
-                    ? t('battlefield.travel', { count: b.convoy })
+                    ? t('battlefield.travel', { count: m.eta })
                     : t('battlefield.convoy', { cost: formatCrore(ORDER_COST.convoy) }),
                 )}
                 <p>{orderProblem(game, war, { kind: 'convoy' })}</p>

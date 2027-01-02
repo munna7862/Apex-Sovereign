@@ -1,4 +1,4 @@
-import { GENERALS, FLEETS, CALL_UPS, groupsFor } from '../military/operations';
+import { ROUTE_LENGTH, GENERALS, FLEETS, CALL_UPS, groupsFor } from '../military/operations';
 import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
 import { RESOURCES } from '../content/ids';
 import { isCountryId, PLAYABLE_COUNTRIES } from '../content/world';
@@ -168,7 +168,7 @@ const battle = z.object({
     .min(4)
     .max(8),
   supplies: z.number().min(0).max(60),
-  convoy: tick.min(0).max(4),
+  convoy: tick.min(0).max(ROUTE_LENGTH),
   air: z.boolean(),
   fleet: z.enum(FLEETS),
   shield: z.boolean(),
