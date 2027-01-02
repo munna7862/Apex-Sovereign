@@ -1,3 +1,4 @@
+import { openingService } from './serviceState';
 import { RIVAL_CONTENT, UNIT_CONTENT, WAR_COUNTRIES } from '../content/military';
 import { DOMAINS, UNITS, type DomainId, type RivalId, type UnitId } from '../content/ids';
 import type { MilitaryState, RivalState } from '../state/types';
@@ -42,6 +43,7 @@ export function openingMilitary(scale = 1, landlocked = false, population = Infi
     deterrence: START_DETERRENCE,
     counterIntel: START_COUNTER_INTEL,
     intelOps: [],
+    service: openingService(),
     fundingRatio: 1.02,
     rivals: Object.fromEntries(WAR_COUNTRIES.map((r) => [r, openingRival(r)])) as Record<RivalId, RivalState>,
     wars: [],

@@ -549,3 +549,5 @@ export {
   type Order,
   type Battle,
 } from './military/operations';
+export { agencyProblem, sharingPartners, FEES, fieldOdds, type AgencyOrder } from './military/service';
+export { STAFF_LIMIT, PACT_LIMIT, DUTIES, type Duty, type Briefing } from './military/serviceState';

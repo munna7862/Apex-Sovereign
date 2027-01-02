@@ -1,3 +1,4 @@
+import { closeStation } from '../military/serviceState';
 import { WAR_COUNTRIES } from '../content/military';
 import type { RivalId } from '../content/ids';
 import { COUNTRY_CONTENT } from '../content/world';
@@ -48,7 +49,7 @@ export function takeControl(state: GameState, owner: string, id: RivalId, rule: 
   // A defeated government cannot keep subjects. Each secession is separately replayable.
   for (const subject of WAR_COUNTRIES)
     if (next.military.rivals[subject].dominion?.owner === id) next = independence(next, subject);
-  next = removeForeignNation(next, id);
+  next = closeStation(removeForeignNation(next, id), id);
   next = dissolveTies(next, id, false);
   next = { ...next, military: { ...next.military, intelOps: next.military.intelOps.filter((op) => op.target !== id) } };
   next = patchRival(next, id, {

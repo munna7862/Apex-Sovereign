@@ -51,6 +51,7 @@ import {
   validateSanctions,
   validateTrade,
 } from '../diplomacy/treaties';
+import { agencyAction, agencyProblem, type AgencyOrder } from '../military/service';
 import { issueOrder, orderProblem, type Order } from '../military/operations';
 import { enactPolicy, policyProblem, type MarketPolicy } from '../market/policy';
 import { repayLoan, takeLoan, validateLoan, validateRepay } from '../finance/loans';
@@ -210,6 +211,7 @@ export type Command =
   | { type: 'START_DRILL'; kind: DrillKind }
   | { type: 'LAUNCH_INTEL_OP'; kind: IntelKind; target: RivalId | null }
   | { type: 'ADMINISTER'; rival: RivalId; action: 'relief' | 'release' }
+  | { type: 'AGENCY'; order: AgencyOrder }
   | { type: 'BATTLE_ORDER'; warId: string; order: Order }
   | { type: 'DECLARE_WAR'; rival: RivalId }
   | { type: 'CONFERENCE'; from: string; to: string }
@@ -569,6 +571,10 @@ export function dispatch(state: GameState, command: Command): CommandResult {
       )
         return fail(state, 'Relief unavailable.');
       return ok(administer(state, command.rival, command.action));
+    }
+    case 'AGENCY': {
+      const problem = agencyProblem(state, command.order);
+      return problem ? fail(state, problem) : ok(agencyAction(state, command.order));
     }
     case 'BATTLE_ORDER': {
       const war = state.military.wars.find((w) => w.id === command.warId);

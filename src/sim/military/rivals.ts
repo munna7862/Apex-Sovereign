@@ -92,7 +92,9 @@ export function updateRivals(state: GameState, rng: Rng): GameState {
     // Hostile services probe India’s defences now and then.
     if (rng.chance(0.03 * ((COUNTRY_CONTENT[id]?.aggression ?? 0) / 50))) {
       const m = next.military;
-      const cover = m.counterIntel / 100 + (m.intelOps.some((o) => o.kind === 'counterIntel') ? 0.35 : 0);
+      const watching = m.service.officers.some((o) => o.post?.duty === 'watch' && o.post.target === id);
+      const cover =
+        (watching ? 0.25 : 0) + m.counterIntel / 100 + (m.intelOps.some((o) => o.kind === 'counterIntel') ? 0.35 : 0);
       if (rng.chance(clamp(0.7 * cover, 0, 0.9))) {
         next = appendLog(next, {
           severity: 'good',
@@ -100,6 +102,8 @@ export function updateRivals(state: GameState, rng: Rng): GameState {
           title: `${content.name} spy ring uncovered`,
           body: `Counter-intelligence caught agents of ${content.name} probing military sites. No damage was done.`,
         });
+        if (watching && !m.service.prisoners.includes(id))
+          next = patchMilitary(next, { service: { ...m.service, prisoners: [...m.service.prisoners, id] } });
         next = adjustRelation(next, id, -3);
       } else {
         next = patchMilitary(next, { readiness: clamp(next.military.readiness - 4, 0, 100) });

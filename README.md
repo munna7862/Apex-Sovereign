@@ -40,6 +40,14 @@ Open **Trade Market** for the exchange rate, resource reserves, trade policy and
 
 Under **Military → War**, choose any foreign country from the selector. The original five campaigns keep their authored fronts. Other opponents have ground and air fronts, plus a naval front for coastal countries. Use the same selector in intelligence operations for recon. Global rankings use public estimates. Allies contribute up to 15% each and 40% in total to combat strength. Shared allies and allies already at war stay out.
 
+### Intelligence service
+
+Open **Military → Agency** to recruit up to eight officers. A 30-day course improves an available officer by one grade, up to grade 3. Set the service priority to foreign intelligence or counterintelligence. Assignment results arrive on the first of the month. Each success builds network experience up to level 3. Recalling the officer closes the network and preserves training.
+
+- Assign one field officer per country. Diplomatic reporting estimates where relations are heading. Reconnaissance refreshes the military strength range, and successful influence campaigns improve relations. Each field mission risks a scandal, detention, −15 relations and −5 reputation.
+- A separate domestic watch can detect agents from that country. Keep a detainee for a one-for-one exchange or recruit a double agent for 180 days. You can also pay for an officer’s release. Counterintelligence sweeps under **Drills & Intelligence** improve detection.
+- Choose an allied government to provide monthly reports on a third country. Up to three allies can share intelligence. Ending an alliance ends its agreement. The archive holds the latest 48 reports.
+
 ### Battlefield command
 
 On **Military → War**, leave a campaign on automatic command or appoint a general to take direct control for the rest of that war. Existing saves open in automatic mode. The interactive diagram shows each front’s progress from home to opponent along its own lane. These lanes represent combat sectors, without moving national borders until settlement.
@@ -59,7 +67,7 @@ Open **World**, select another country and use **Diplomatic stance**.
 
 ## Status
 
-- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v24; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
+- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v25; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
 - **Phase 7**: Sprint 7.1, the **Android app** (Capacitor), is in progress; CI builds a debug APK on every pull request. The rest of the backlog (Parliament, states, Hindi, Steam) is re-ranked after launch.
 - **v1.0.0** (tagged 2026-10-11, Phases 1-6) was never published as builds: its release run stopped on a determinism test recorded on Windows only. Installers come from the [Releases page](https://github.com/munna7862/Power/releases) from v2.0.0 on, or build them locally with `npm run dist` (see below).
 

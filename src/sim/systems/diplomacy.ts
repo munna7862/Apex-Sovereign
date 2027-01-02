@@ -1,4 +1,5 @@
 import type { System } from '../engine/system';
+import { settleService } from '../military/service';
 import { settleDiplomacy } from '../diplomacy/monthly';
 
 /**
@@ -10,7 +11,7 @@ export const diplomacyMonthlySystem: System = {
   cadence: 'monthly',
   run(state, { rng }) {
     if (state.status.kind === 'over') return state;
-    const next = settleDiplomacy(state, rng);
+    const next = settleService(settleDiplomacy(state, rng));
     if (!next.market.world.blockade) return next;
     return { ...next, market: { ...next.market, world: { ...next.market.world, blockade: null } } };
   },

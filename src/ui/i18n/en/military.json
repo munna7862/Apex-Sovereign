@@ -25,7 +25,8 @@
       "armoury": "Armoury",
       "ops": "Drills & Intelligence",
       "war": "War",
-      "nuclear": "Nuclear"
+      "nuclear": "Nuclear",
+      "agency": "Agency"
     }
   },
   "armoury": {
@@ -350,5 +351,83 @@
       "carrier": "Carrier group"
     },
     "fleetNote": "{{frigates}} frigates · {{carriers}} carriers. Coastal campaigns can use escorts for faster convoys and 6% coastal power (₹30 cr/day). A carrier group adds air support and 18% coastal power (1 supply and ₹80 cr/day)."
+  },
+  "desk": {
+    "service": "National intelligence service",
+    "capacity": "Officers {{count}} / {{max}} · {{ready}} available",
+    "activity": "{{stations}} assignments · {{held}} detained abroad · {{scandals}} scandals",
+    "field": "Foreign intelligence",
+    "security": "Counterintelligence",
+    "recruit": "Recruit officer · {{cost}}",
+    "priority": "Your priority improves the odds for field assignments or domestic watches. Intelligence service upgrades help both. Officers report on the first of each month.",
+    "roster": "Officer assignments",
+    "subject": "Country of interest",
+    "assignment": "Assignment",
+    "tasks": {
+      "brief": "Diplomatic reporting",
+      "observe": "Military reconnaissance",
+      "influence": "Covert influence",
+      "watch": "Domestic watch"
+    },
+    "notes": {
+      "brief": "Estimate where relations are heading and report the government’s current priority. This is the least risky foreign posting.",
+      "observe": "Update the military strength estimate used by your commanders. Reports become less reliable as they age.",
+      "influence": "A successful campaign gains 3 relations plus the officer’s grade. This high-risk posting ends if war breaks out.",
+      "watch": "Detect spies from the selected country at home. A successful watch can detain one agent per country. A sweep in Drills & Intelligence improves detection."
+    },
+    "limits": "One foreign posting and one domestic watch per country. Each success builds network experience up to level 3. Exposure costs 15 relations and 5 reputation.",
+    "empty": "Recruit an officer to begin. Train for 30 days to improve success rates, or assign the officer immediately.",
+    "officer": "Officer {{number}} · Grade {{grade}}",
+    "detained": "Detained in {{country}}",
+    "swap": "Exchange prisoners",
+    "recover": "Negotiate release · {{cost}}",
+    "exchangeNote": "Exchange a detainee from the same country to gain 3 relations, or pay for release.",
+    "training_one": "Training · 1 day left",
+    "training_other": "Training · {{count}} days left",
+    "post": "{{duty}} · {{country}} · Network {{level}}/3",
+    "odds": "Monthly forecast · {{success}} success · {{risk}} exposure",
+    "inspect": "View reports",
+    "recall": "Recall and close network",
+    "train": "Train 30 days · {{cost}}",
+    "assign": "Assign to {{country}} · {{cost}}",
+    "reports": "Classified reports",
+    "all": "All countries",
+    "estimate": "{{country}} · Military strength {{estimate}}",
+    "await": "No reports yet. The archive keeps the 48 latest entries.",
+    "results": {
+      "brief": "Diplomatic assessment",
+      "observe": "Military estimate updated",
+      "influence": "Relations improved",
+      "watch": "Watch report",
+      "liaison": "Allied intelligence",
+      "double": "Double agent report",
+      "exposed": "Espionage scandal",
+      "caught": "Foreign spy detained",
+      "clear": "No new detainee",
+      "missed": "No usable intelligence"
+    },
+    "via": "Shared by {{name}}",
+    "forecast": "Priority · {{goal}}. Relations are {{current}}, trending toward {{outlook}} under current conditions.",
+    "goals": {
+      "commerce": "Trade",
+      "security": "Security",
+      "recovery": "Economic recovery",
+      "influence": "Influence",
+      "unknown": "Unknown"
+    },
+    "scandal": "Your officer was detained. Arrange a return from the roster.",
+    "exchange": "Detainees and double agents",
+    "swapNote": "Keep a detainee for a prisoner exchange or recruit them as a double agent for 180 days of monthly diplomatic and military reports.",
+    "noPrisoners": "No detainees or active double agents.",
+    "turn": "Recruit double agent · {{country}} · {{cost}}",
+    "agent_one": "{{country}} · 1 day left",
+    "agent_other": "{{country}} · {{count}} days left",
+    "sharing": "Intelligence sharing",
+    "pactNote": "Sign with a treaty ally to receive monthly diplomatic and military reports on your selected country. Each ally covers one other government. Up to {{limit}} agreements.",
+    "partner": "Sharing ally",
+    "sign": "Request coverage of {{target}} · {{cost}}",
+    "stop": "End sharing · {{ally}} on {{target}}",
+    "noAlly": "No additional ally available for this country. Form alliances on the World map.",
+    "noTargets": "No independent foreign government remains."
   }
 }
