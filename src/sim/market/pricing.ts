@@ -1,6 +1,6 @@
 import { GOOD_CONTENT } from '../content/goods';
 import type { CountryId, GoodId } from '../content/ids';
-import { COUNTRY_CONTENT, FOCUS_IDS, nearby } from '../content/world';
+import { COUNTRY_CONTENT, PLAYABLE_COUNTRIES, nearby } from '../content/world';
 import {
   isAnnexed,
   atWarWithCountry,
@@ -28,13 +28,14 @@ import {
 export type TradeSide = 'sell' | 'buy';
 type PriceInputs = Pick<GameState, 'diplomacy' | 'market'>;
 
-/** The countries India can trade goods with: the focus nations. */
-export const TRADE_PARTNERS: readonly CountryId[] = [...FOCUS_IDS, 'IND'];
+/** The countries India can trade goods with: all scenario countries subject to diplomacy. */
+export const TRADE_PARTNERS: readonly CountryId[] = PLAYABLE_COUNTRIES.map((c) => c.id);
 
 /** Why a country will not trade goods with India now, or null. */
 export function partnerProblem(state: Pick<GameState, 'diplomacy' | 'military'>, id: CountryId): string | null {
   const c = COUNTRY_CONTENT[id];
-  if (id === state.diplomacy.player || !c || !TRADE_PARTNERS.includes(id)) return `${id} is not a trading partner.`;
+  if (id === state.diplomacy.player || !c || !Object.hasOwn(COUNTRY_CONTENT, id))
+    return `${id} is not a trading partner.`;
   if (hasTreaty(state, id, 'enemy')) return 'End the rivalry to resume trade.';
   if (isAnnexed(state, id)) return 'That country no longer exists as a separate state.';
   if (atWarWithCountry(state, id)) return `${COUNTRY_CONTENT[state.diplomacy.player]!.name} is at war with ${c.name}.`;
@@ -70,6 +71,7 @@ export function spreadOf(
       value: strong ? (side === 'buy' ? -1 : 1) * SPREAD.strength : 0,
     },
   ];
+  if (state.market.world.union.includes(id)) lines.push({ label: 'Economic union', value: -0.04 });
   const total = Math.max(
     SPREAD.min,
     Math.min(

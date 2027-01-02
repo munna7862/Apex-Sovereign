@@ -1,3 +1,5 @@
+import { GlobalMarket } from './market/GlobalMarket';
+import { negotiatedPrice, concessionLimit } from '../../sim';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -69,7 +71,10 @@ function Rules({ game, good }: { game: GameState; good: GoodId }) {
     quota: quota.trim() === '' ? null : Number(quota),
     ban: ban === 'none' ? null : ban,
   };
-  const problem = validateControl(good, control);
+  const problem =
+    game.clock.tick < game.market.world.rescueUntil && control.tariff > 0.15
+      ? t('global.cap')
+      : validateControl(good, control);
   return (
     <details>
       <summary className={styles.note}>
@@ -134,8 +139,12 @@ function GoodCard({ game, good }: { game: GameState; good: GoodId }) {
   const { dispatch } = gameStore.getState();
   const c = GOOD_CONTENT[good];
   const [quantity, setQuantity] = useState(() => Math.max(1, Math.round(surplus(game, good) * 100) / 100 || 1));
-  const buyer = quotes(game, good, 'sell')[0];
-  const seller = quotes(game, good, 'buy')[0];
+  const bestQuote = (side: TradeSide) => {
+    const offers = quotes(game, good, side);
+    return offers.find((q) => q.capacity + 1e-9 >= quantity) ?? offers[0];
+  };
+  const buyer = bestQuote('sell');
+  const seller = bestQuote('buy');
   const price = game.market.prices[good];
   const name = c.name.toLowerCase();
   const sellValue = buyer ? formatCrore(quantity * buyer.price) : '';
@@ -153,6 +162,12 @@ function GoodCard({ game, good }: { game: GameState; good: GoodId }) {
             price: formatCroreFine(price),
             unit: c.unit,
             change: `${price >= c.price ? '+' : ''}${pct(price / c.price - 1, 0)}`,
+          })}
+        </div>
+        <div className={styles.muted}>
+          {t('global.indices', {
+            supply: pct(game.market.world.supply[good], 0),
+            demand: pct(game.market.world.demand[good], 0),
           })}
         </div>
         <div className={styles.facilityStats}>
@@ -258,8 +273,12 @@ function Contracts({ game }: { game: GameState }) {
   const [quantity, setQuantity] = useState(1);
   const [years, setYears] = useState(2);
   const chosen = partners.includes(partner) ? partner : (partners[0] ?? '');
-  const problem = chosen ? validateContract(game, good, chosen, side, quantity, years) : t('market.noPartner');
-  const price = chosen ? partnerPrice(game, chosen, good, side) : 0;
+  const [concession, offer] = useState(0);
+  const limit = chosen ? concessionLimit(game, chosen, years) : 0;
+  const problem = chosen
+    ? validateContract(game, good, chosen, side, quantity, years, concession)
+    : t('market.noPartner');
+  const price = chosen ? negotiatedPrice(game, chosen, good, side, concession) : 0;
   return (
     <Panel title={t('market.contracts')} className={gameStyles.span12}>
       <p className={styles.note}>{t('market.contractsNote', { max: MAX_SUPPLY_CONTRACTS })}</p>
@@ -310,6 +329,7 @@ function Contracts({ game }: { game: GameState }) {
         </div>
       )}
       <h3 className={styles.personName}>{t('market.newContract')}</h3>
+      <p className={styles.note}>{t('global.explain', { limit })}</p>
       {side === 'sell' && (
         <p className={styles.note} data-testid="contract-spare">
           {t('market.spare', {
@@ -377,6 +397,18 @@ function Contracts({ game }: { game: GameState }) {
             </option>
           ))}
         </select>
+        <select
+          aria-label={t('global.offer')}
+          className={styles.select}
+          value={concession}
+          onChange={(e) => offer(Number(e.target.value))}
+        >
+          {[0, 1, 2, 3, 4, 5].map((v) => (
+            <option key={v} value={v}>
+              {t('global.discount', { value: v })}
+            </option>
+          ))}
+        </select>
         <Button
           variant="primary"
           disabled={problem !== null}
@@ -384,7 +416,7 @@ function Contracts({ game }: { game: GameState }) {
           onClick={() =>
             gameStore
               .getState()
-              .dispatch({ type: 'SIGN_SUPPLY_CONTRACT', good, partner: chosen, side, quantity, years })
+              .dispatch({ type: 'SIGN_SUPPLY_CONTRACT', good, partner: chosen, side, quantity, years, concession })
           }
         >
           {t('market.sign', { price: formatCroreFine(price), unit: GOOD_CONTENT[good].unit })}
@@ -420,6 +452,7 @@ export function MarketView() {
       </div>
 
       <div className={gameStyles.grid}>
+        <GlobalMarket state={game} />
         <Panel title={t('market.goods')} className={gameStyles.span12}>
           <div className={styles.facilityList}>
             {GOODS.map((g) => (

@@ -261,3 +261,6 @@ export type IntelKind = (typeof INTEL_KINDS)[number];
 
 export const TERRAINS = ['plains', 'desert', 'jungle', 'mountains', 'coast'] as const;
 export type TerrainId = (typeof TERRAINS)[number];
+
+export const RESOURCES = ['crudeOil', 'gas', 'coal', 'uranium', 'gold', 'rareEarths'] as const;
+export type Resource = (typeof RESOURCES)[number];

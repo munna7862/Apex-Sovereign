@@ -29,7 +29,7 @@ import type { Modifier } from '../engine/modifiers';
 import type { RngState } from '../engine/rng';
 
 /** Bump when GameState changes shape, and register a migration in save/migrations.ts. */
-export const SCHEMA_VERSION = 22;
+export const SCHEMA_VERSION = 23;
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -311,6 +311,19 @@ export interface TradeControl {
 
 /** World prices and India's trade controls (Phase 8). */
 export interface MarketState {
+  world: {
+    mined: boolean;
+    round: number;
+    fx: number;
+    crisis: 'oil' | 'bank' | 'recession' | null;
+    months: number;
+    union: string[];
+    blockade: string | null;
+    rescueUntil: number;
+    extracted: Record<import('../content/ids').Resource, number>;
+    supply: Record<GoodId, number>;
+    demand: Record<GoodId, number>;
+  };
   /** World price of each good, ₹ crore per unit. */
   prices: Record<GoodId, number>;
   controls: Record<GoodId, TradeControl>;

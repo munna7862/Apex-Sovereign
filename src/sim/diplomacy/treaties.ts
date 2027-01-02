@@ -228,6 +228,7 @@ export function validateTrade(
 ): string | null {
   const problem = validateProposal(state, id);
   if (problem) return problem;
+  if (sanctionsIndia(state, id)) return 'Sanctions prevent trade.';
   if (!SECTORS.includes(sector)) return `Unknown sector ${sector}.`;
   if (!(size in TRADE_SIZES)) return `Unknown contract size ${size}.`;
   if (!(TRADE_YEARS as readonly number[]).includes(years)) return 'Contracts run for 1, 3 or 5 years.';
@@ -361,6 +362,17 @@ export function signTreaty(state: GameState, spec: NewTreaty): GameState {
     next = patchCountry(next, partner, { embassy: true });
     next = adjustRelation(next, partner, SIGN_RELATION.embassy);
   } else if (spec.type === 'sanctions') {
+    // Embargoes in either direction cancel both sector and goods contracts.
+    for (const t of treatiesWith(next, partner, 'trade')) next = endTreaty(next, t.id);
+    next = {
+      ...next,
+      diplomacy: { ...next.diplomacy, offers: next.diplomacy.offers.filter((o) => o.from !== partner) },
+      market: {
+        ...next.market,
+        world: { ...next.market.world, union: next.market.world.union.filter((id) => id !== partner) },
+      },
+    };
+
     if (spec.parties[0] === state.diplomacy.player) {
       next = patchCountry(next, partner, { sanctioned: true });
       const power = COUNTRY_CONTENT[partner]?.power ?? 20;
@@ -552,9 +564,6 @@ export function sendAid(state: GameState, id: CountryId, size: AidSize): GameSta
 export function imposeSanctions(state: GameState, id: CountryId): GameState {
   const provoked = relationOf(state, id) < SANCTIONS.provokedBelow;
   let next = signTreaty(state, { type: 'sanctions', parties: [state.diplomacy.player, id], years: null });
-  // Existing trade with the country ends, and so do its open offers; sanctions are not a half measure.
-  for (const t of treatiesWith(next, id, 'trade')) next = endTreaty(next, t.id);
-  next = { ...next, diplomacy: { ...next.diplomacy, offers: next.diplomacy.offers.filter((o) => o.from !== id) } };
   next = adjustRelation(next, id, SANCTIONS.relation);
   next = addIncident(next, id, 20);
   if (!provoked) next = adjustReputation(next, SANCTIONS.reputation);
@@ -595,6 +604,7 @@ export function validateOffer(state: GameState, offerId: string): string | null 
   if (atWarWithCountry(state, id)) return `You are at war with ${name(id)}.`;
   if (countryState(state, id).sanctioned) return `You have sanctioned ${name(id)}; lift the sanctions first.`;
   if (hasTreaty(state, id, 'enemy')) return 'End the rivalry first.';
+  if (offer.type === 'trade' && sanctionsIndia(state, id)) return 'Sanctions prevent trade.';
   if (offer.type === 'trade' && (offer.terms.value ?? 0) > currentTradeCap(state, id))
     return `${name(id)}’s economy is too small for that contract.`;
   if (offer.type === 'trade' && activeTrade(state).length >= MAX_TRADE_TREATIES) {

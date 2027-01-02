@@ -134,6 +134,14 @@ export function startResearch(state: GameState, domain: DomainId): GameState {
 /** Daily: delivers finished orders and completes research. */
 export function completeProduction(state: GameState): GameState {
   const now = state.clock.tick;
+  // A shortage of critical inputs delays assembly by a week per affected month.
+  if (
+    state.clock.date.day === 1 &&
+    state.military.queue.length &&
+    (['steel', 'electronics', 'fuel'] as const).some((g) => state.industry.last.shortage[g] > 0)
+  ) {
+    state = patchMilitary(state, { queue: state.military.queue.map((o) => ({ ...o, endsTick: o.endsTick + 7 })) });
+  }
   let next = state;
   const done = state.military.queue.filter((o) => o.endsTick <= now);
   if (done.length > 0) {

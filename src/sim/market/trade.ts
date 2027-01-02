@@ -1,7 +1,7 @@
 import { GOOD_CONTENT } from '../content/goods';
 import { GOODS, type CountryId, type GoodId } from '../content/ids';
 import { COUNTRY_CONTENT } from '../content/world';
-import { adjustRelation, relationOf } from '../diplomacy/relations';
+import { adjustRelation, relationOf, sanctionsIndia } from '../diplomacy/relations';
 import { signTreaty } from '../diplomacy/treaties';
 import { groupIndian } from '../engine/numberFormat';
 import type { Rng } from '../engine/rng';
@@ -12,12 +12,15 @@ import {
   MAX_CONTRACT_YEARS,
   MAX_SUPPLY_CONTRACTS,
   PRICE_IMPACT,
+  PRICE_FLOOR,
+  PRICE_CEILING,
   PRICE_NOISE,
   PRICE_REVERSION,
   WORLD_MARKET_DISCOUNT,
 } from './constants';
 import { partnerCapacity, partnerPrice, partnerProblem, priceAfterTrade, quotes, type TradeSide } from './pricing';
 import { MAX_TARIFF } from '../industry/constants';
+import { settleWorldMarket } from './world';
 import { receive } from '../finance/receipts';
 
 /**
@@ -143,6 +146,7 @@ export function surplusPlan(state: GameState): { good: GoodId; partner: CountryI
   for (const good of GOODS) {
     if (state.market.controls[good].ban === 'export') continue;
     let left = surplus(state, good);
+    if (left <= 1e-9) continue;
     for (const q of quotes(state, good, 'sell')) {
       if (left <= 1e-9) break;
       const quantity = Math.min(left, q.capacity);
@@ -238,6 +242,21 @@ export function setControl(state: GameState, good: GoodId, control: TradeControl
 export const supplyContracts = (state: Pick<GameState, 'diplomacy'>): Treaty[] =>
   state.diplomacy.treaties.filter((t) => t.type === 'trade' && t.terms.good !== undefined);
 
+export function concessionLimit(state: GameState, partner: string, years: number) {
+  return Math.min(
+    5,
+    Math.floor(Math.max(0, relationOf(state, partner)) / 25) +
+      Math.floor(years / 2) +
+      (state.market.world.union.includes(partner) ? 1 : 0),
+  );
+}
+export function negotiatedPrice(state: GameState, partner: string, good: GoodId, side: TradeSide, concession: number) {
+  const price = partnerPrice(state, partner, good, side);
+  const spot = state.market.prices[good];
+  return side === 'buy'
+    ? Math.max(spot, price * (1 - concession / 100))
+    : Math.min(spot, price * (1 + concession / 100));
+}
 export function validateContract(
   state: GameState,
   good: GoodId,
@@ -245,11 +264,14 @@ export function validateContract(
   side: TradeSide,
   quantity: number,
   years: number,
+  concession = 0,
 ): string | null {
   const problem = tradeProblem(state, good, partner, quantity, side);
   if (problem) return problem;
   if (!Number.isInteger(years) || years < 1 || years > MAX_CONTRACT_YEARS)
     return `A contract runs 1 to ${MAX_CONTRACT_YEARS} years.`;
+  if (!Number.isInteger(concession) || concession < 0 || concession > concessionLimit(state, partner, years))
+    return 'The partner refuses these price terms.';
   if (supplyContracts(state).length >= MAX_SUPPLY_CONTRACTS)
     return `${state.nation.name} can hold at most ${MAX_SUPPLY_CONTRACTS} supply contracts.`;
   if (supplyContracts(state).some((t) => t.parties.includes(partner) && t.terms.good === good)) {
@@ -283,8 +305,9 @@ export function signContract(
   side: TradeSide,
   quantity: number,
   years: number,
+  concession = 0,
 ): GameState {
-  const price = partnerPrice(state, partner, good, side);
+  const price = negotiatedPrice(state, partner, good, side, concession);
   const next = signTreaty(state, {
     type: 'trade',
     parties: [state.diplomacy.player, partner],
@@ -311,6 +334,8 @@ export function deliverContracts(state: GameState): GameState {
     const { good, side, quantity, price } = t.terms;
     if (!good || !side || !quantity || price === undefined) continue;
     const partner = t.parties[0] === state.diplomacy.player ? t.parties[1] : t.parties[0];
+    // Legacy saves can have contracts that predate an incoming embargo.
+    if (sanctionsIndia(state, partner)) continue;
     let delivered = 0;
     let value = 0;
     if (side === 'sell') {
@@ -344,13 +369,19 @@ export function deliverContracts(state: GameState): GameState {
   return next;
 }
 
-/** Monthly: world prices drift back toward their base with some noise (one draw per good), and capacities reset. */
+/** Monthly: world prices converge on supply-adjusted quotes with some noise (one draw per good), and capacities reset. */
 export function settleMarket(state: GameState, rng: Rng): GameState {
+  state = settleWorldMarket(state);
+  const { supply, demand, fx } = state.market.world;
   const prices = { ...state.market.prices };
   for (const g of GOODS) {
     const base = GOOD_CONTENT[g].price;
     const noise = rng.range(-PRICE_NOISE, PRICE_NOISE);
-    prices[g] = (prices[g] + (base - prices[g]) * PRICE_REVERSION) * (1 + noise);
+    const target = (base * fx * demand[g]) / supply[g];
+    prices[g] = Math.max(
+      base * PRICE_FLOOR,
+      Math.min(base * PRICE_CEILING, (prices[g] + (target - prices[g]) * PRICE_REVERSION) * (1 + noise)),
+    );
   }
   return { ...state, market: { ...state.market, prices, volumes: {} } };
 }

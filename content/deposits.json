@@ -1,0 +1,24 @@
+{
+  "gold": [
+    "AUS",
+    "CAN",
+    "CHN",
+    "RUS",
+    "USA",
+    "ZAF",
+    "GHA",
+    "MEX",
+    "PER",
+    "IDN",
+    "UZB",
+    "BRA",
+    "MLI",
+    "TZA",
+    "ARG",
+    "KAZ",
+    "PNG",
+    "BFA",
+    "SDN"
+  ],
+  "rareEarths": ["AUS", "CHN", "IND", "USA", "BRA", "VNM", "RUS", "MMR", "THA", "CAN", "ZAF", "TZA", "MDG", "GRL"]
+}

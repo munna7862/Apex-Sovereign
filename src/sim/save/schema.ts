@@ -1,4 +1,5 @@
 import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
+import { RESOURCES } from '../content/ids';
 import { isCountryId, PLAYABLE_COUNTRIES } from '../content/world';
 import { z } from 'zod';
 import {
@@ -420,6 +421,22 @@ const savedState = z.object({
     applied: z.record(z.enum(SECTORS), finite),
   }),
   market: z.object({
+    world: z.object({
+      mined: z.boolean(),
+      round: tick.nonnegative(),
+      fx: z.number().min(0.7).max(1.6),
+      crisis: z.enum(['oil', 'bank', 'recession']).nullable(),
+      months: tick.nonnegative().max(3),
+      union: z
+        .array(foreignId)
+        .max(8)
+        .refine((a) => new Set(a).size === a.length),
+      blockade: foreignId.nullable(),
+      rescueUntil: tick,
+      extracted: z.record(z.enum(RESOURCES), tick.nonnegative().max(24)),
+      supply: z.record(z.enum(GOODS), z.number().positive()),
+      demand: z.record(z.enum(GOODS), z.number().positive()),
+    }),
     prices: z.record(z.enum(GOODS), z.number().positive()),
     controls: z.record(
       z.enum(GOODS),

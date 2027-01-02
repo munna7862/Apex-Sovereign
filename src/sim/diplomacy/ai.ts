@@ -54,6 +54,7 @@ export function scoreActions(state: GameState, id: CountryId, noise: number): Ai
   const w = AI;
   const u = {} as Utilities;
   const canOffer =
+    !sanctionsIndia(state, id) &&
     cs.relation > 5 &&
     !hasTreaty(state, id, 'enemy') &&
     !cs.sanctioned &&
