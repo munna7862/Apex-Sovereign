@@ -1,3 +1,4 @@
+import { openingWorldMarket } from '../market/opening';
 import { GOOD_CONTENT, INDUSTRY_CONTENT } from '../content/goods';
 import { PLANT_CONTENT } from '../content/power';
 import {
@@ -50,7 +51,9 @@ export const goodDemand = (state: Pick<GameState, 'economy'>, good: GoodId): num
 const importRoom = (market: MarketState, good: GoodId, imported: number): number => {
   const c = market.controls[good];
   if (c.ban === 'import') return 0;
-  return c.quota === null ? Infinity : Math.max(0, c.quota - imported);
+  const available = market.world.supply[good] / market.world.demand[good];
+  const shipping = available < 0.8 ? GOOD_CONTENT[good].market * 0.045 * available : Infinity;
+  return Math.max(0, Math.min(shipping, c.quota ?? Infinity) - imported);
 };
 
 /** One plant's output less inputs at the given prices, ₹ crore a month. */
@@ -164,6 +167,7 @@ export function settled(flows: ReturnType<typeof computeFlows>): SettledFlows {
 // --- The opening settlement every effect is measured against ------------------------------------------------
 
 export const openingMarket = (): MarketState => ({
+  world: openingWorldMarket(),
   prices: Object.fromEntries(GOODS.map((g) => [g, GOOD_CONTENT[g].price])) as Record<GoodId, number>,
   controls: Object.fromEntries(GOODS.map((g) => [g, { tariff: DEFAULT_TARIFF, quota: null, ban: null }])) as Record<
     GoodId,
@@ -279,6 +283,16 @@ export function goodsInflation(state: Pick<GameState, 'industry' | 'market'>): E
     {
       label: 'Import dependence',
       value: GOODS_INFLATION.importShare * (now.importShare - OPENING_INFLATION.importShare),
+    },
+    {
+      label: 'Imported prices',
+      value:
+        (0.012 *
+          GOODS.reduce(
+            (sum, g) => sum + state.industry.last.imports[g] * (state.market.prices[g] - GOOD_CONTENT[g].price),
+            0,
+          )) /
+        Math.max(1, valueOf(state.industry.last.demand)),
     },
     { label: 'Shortages', value: GOODS_INFLATION.shortage * now.shortageShare },
     { label: 'Tariffs', value: GOODS_INFLATION.tariff * (now.tariff - OPENING_INFLATION.tariff) },

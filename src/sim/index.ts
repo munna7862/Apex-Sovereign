@@ -527,3 +527,14 @@ export {
 
 export { countryStart, domesticAmount } from './state/scenario';
 export { scenarioFor } from './content/scenarios';
+export { exchangeRate } from './market/world';
+export {
+  policyProblem,
+  deposit,
+  BLOCKADE_COST,
+  RESCUE_AMOUNT,
+  EXTRACTION_COST,
+  type MarketPolicy,
+} from './market/policy';
+export { reserves } from './content/deposits';
+export { negotiatedPrice, concessionLimit } from './market/trade';

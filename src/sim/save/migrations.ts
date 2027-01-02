@@ -106,6 +106,10 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     return { ...v15, schemaVersion: 16, market: { ...v15.market, deliveries: {} } };
   },
   // Add global profiles without replacing existing military losses, sightings or annexations.
+  22: (state) => {
+    const old = state as { market: object };
+    return { ...old, schemaVersion: 23, market: { ...old.market, world: openingMarket().world } };
+  },
   21: (state) => {
     const old = state as { diplomacy: object };
     return { ...old, schemaVersion: 22, diplomacy: { ...old.diplomacy, timeline: [] } };

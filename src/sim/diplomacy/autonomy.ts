@@ -85,6 +85,8 @@ export function advanceWorld(state: GameState): GameState {
     if (t.type === 'trade') effects(id).trade++;
     if (t.type === 'sanctions' && t.parties[0] === d.player) effects(id).sanctions++;
   }
+  const { crisis, blockade, union } = state.market.world;
+  for (const id of union) effects(id).trade += union.length;
   for (const group of defenceBlocs(state)) for (const id of group) effects(id).allies += group.length - 2;
   for (const id of WAR_COUNTRIES) {
     const r = state.military.rivals[id];
@@ -152,8 +154,12 @@ export function advanceWorld(state: GameState): GameState {
     if (l.until > tick) record(l);
   }
   for (const c of PLAYABLE_COUNTRIES) {
-    if (active(c.id))
-      nations[c.id] = develop(c, d.globe.nations[c.id], effects(c.id), -(stance.get(c.id) ?? 0) * influence);
+    if (!active(c.id)) continue;
+    const e = effects(c.id);
+    if (c.id === blockade) e.trade = 0;
+    const n = develop(c, d.globe.nations[c.id], e, -(stance.get(c.id) ?? 0) * influence);
+    const shock = crisis === 'bank' ? 0.01 + Math.min(0.03, e.trade * 0.005) : crisis === 'recession' ? 0.012 : 0;
+    nations[c.id] = { ...n, economy: Math.max(0.3, n.economy * (1 - shock - (c.id === blockade ? 0.05 : 0))) };
   }
   for (const c of PLAYABLE_COUNTRIES) {
     const act = rng.next(),

@@ -114,7 +114,8 @@ describe('state plants', () => {
     // The next settlement counts their output; the economy folds it into industry's growth once.
     const settled = calm(opened, 31);
     expect(settled.industry.last.valueAdded.industry).toBeGreaterThan(OPENING_SETTLEMENT.valueAdded.industry);
-    expect(settled.industry.last.stateProfit).toBeGreaterThan(OPENING_SETTLEMENT.stateProfit);
+    const withoutMills = calm(rich(newGame()), INDUSTRY_CONTENT.steelMill.buildDays + 31);
+    expect(settled.industry.last.stateProfit).toBeGreaterThan(withoutMills.industry.last.stateProfit);
     const preview = { ...settled, industry: { ...settled.industry, applied: OPENING_SETTLEMENT.valueAdded } };
     expect(explainGrowth(preview).find((g) => g.driver === 'industry')!.value).toBeGreaterThan(0);
     for (const s of SECTORS) expect(Number.isFinite(settled.industry.applied[s])).toBe(true);

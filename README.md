@@ -26,6 +26,16 @@ Below the map, **Superpowers** ranks independent governments by output, military
 
 An expanding economy increases the size of contracts a country can accept. Your alliances, enemies, reputation and power affect how foreign countries align. Earlier compatible saves begin these monthly decisions after loading.
 
+### International markets
+
+Open **Trade Market** for the exchange rate, resource reserves, trade policy and emergency borrowing. Prices for 15 goods respond to global supply and demand, sanctions, conflict and the exchange rate. Economy keeps its fixed accounting conversion so historical comparisons remain consistent. The market rate changes import and export quotes. USD scenarios stay at parity.
+
+- **Reserves** lets you extract one lot per month for ₹600 crore. The four energy resources enter stocks, gold is sold and rare earths supply electronics. Deposit counts are fictional game estimates derived from scenario resources and population, with additional gold and rare-earth profiles in `content/deposits.json`.
+- **Trade policy** lets you invite up to eight willing partners to an economic union. Sanctions cut trade and reduce supply. In a coastal war a blockade costs ₹3,000 crore and four readiness points for one settlement. It reduces enemy exports and output while the war remains active.
+- **Supply contracts** support all eligible countries. Choose a quantity, duration and requested price improvement. Longer agreements, friendly relations and union membership increase the acceptable concession. Prices stop at the world quote.
+- **Emergency loan** offers ₹50,000 crore at half the usual international rate for two years when cash is low or a crisis is active. The 15% tariff limit lasts two years even if you repay early in Finance.
+- Global oil shocks, banking failures and recessions last three months. Disruptions can limit private imports and idle factories. Shortages of steel, electronics or fuel delay military production by a week per affected month.
+
 ### Global campaigns
 
 Under **Military → War**, choose any foreign country from the selector. The original five campaigns keep their authored fronts. Other opponents have ground and air fronts, plus a naval front for coastal countries. Use the same selector in intelligence operations for recon. Global rankings use public estimates. Allies contribute up to 15% each and 40% in total to combat strength. Shared allies and allies already at war stay out.
@@ -40,7 +50,7 @@ Open **World**, select another country and use **Diplomatic stance**.
 
 ## Status
 
-- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v22; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
+- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v23; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
 - **Phase 7**: Sprint 7.1, the **Android app** (Capacitor), is in progress; CI builds a debug APK on every pull request. The rest of the backlog (Parliament, states, Hindi, Steam) is re-ranked after launch.
 - **v1.0.0** (tagged 2026-10-11, Phases 1-6) was never published as builds: its release run stopped on a determinism test recorded on Windows only. Installers come from the [Releases page](https://github.com/munna7862/Power/releases) from v2.0.0 on, or build them locally with `npm run dist` (see below).
 

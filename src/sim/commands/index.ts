@@ -51,6 +51,7 @@ import {
   validateSanctions,
   validateTrade,
 } from '../diplomacy/treaties';
+import { enactPolicy, policyProblem, type MarketPolicy } from '../market/policy';
 import { repayLoan, takeLoan, validateLoan, validateRepay } from '../finance/loans';
 import { startDrill, validateDrill } from '../military/drills';
 import {
@@ -179,7 +180,16 @@ export type Command =
   | { type: 'REPAY_DEBT'; amount: number }
   | { type: 'SELL_ON_WORLD_MARKET'; good: GoodId; quantity: number }
   | { type: 'SET_TRADE_CONTROL'; good: GoodId; control: TradeControl }
-  | { type: 'SIGN_SUPPLY_CONTRACT'; good: GoodId; partner: CountryId; side: TradeSide; quantity: number; years: number }
+  | MarketPolicy
+  | {
+      type: 'SIGN_SUPPLY_CONTRACT';
+      concession?: number;
+      good: GoodId;
+      partner: CountryId;
+      side: TradeSide;
+      quantity: number;
+      years: number;
+    }
   /** Positive recruits, negative dismisses. */
   | { type: 'RECRUIT_POLICE'; region?: RegionId; officers: number }
   | { type: 'BUILD_STATION'; region?: RegionId; quantity: number }
@@ -435,14 +445,26 @@ export function dispatch(state: GameState, command: Command): CommandResult {
     }
     case 'SET_TRADE_CONTROL': {
       if (gameOver) return fail(state, 'The game is over.');
+      if (state.clock.tick < state.market.world.rescueUntil && command.control.tariff > 0.15)
+        return fail(state, 'The stabilisation agreement caps tariffs at 15%.');
       const problem = validateControl(command.good, command.control);
       return problem ? fail(state, problem) : ok(setControl(state, command.good, command.control));
+    }
+    case 'EXTRACT':
+    case 'UNION':
+    case 'BLOCKADE':
+    case 'RESCUE': {
+      if (gameOver) return fail(state, 'The game is over.');
+      const problem = policyProblem(state, command);
+      return problem ? fail(state, problem) : ok(enactPolicy(state, command));
     }
     case 'SIGN_SUPPLY_CONTRACT': {
       if (gameOver) return fail(state, 'The game is over.');
       const { good, partner, side, quantity, years } = command;
-      const problem = validateContract(state, good, partner, side, quantity, years);
-      return problem ? fail(state, problem) : ok(signContract(state, good, partner, side, quantity, years));
+      const problem = validateContract(state, good, partner, side, quantity, years, command.concession);
+      return problem
+        ? fail(state, problem)
+        : ok(signContract(state, good, partner, side, quantity, years, command.concession));
     }
     case 'RECRUIT_POLICE': {
       if (gameOver) return fail(state, 'The game is over.');
