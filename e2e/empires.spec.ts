@@ -30,4 +30,8 @@ test('puppet control and world history replay', async ({ page }) => {
     await order.getByRole('button', { name }).click();
   }
   await expect(order.getByRole('table')).toBeVisible();
+  await timeline.getByRole('button', { name: 'Play history' }).click();
+  await page.getByRole('button', { name: 'Speed 4×' }).click();
+  await expect(timeline.getByRole('button', { name: 'Live map' })).toBeDisabled();
+  await expect(order).toBeVisible();
 });

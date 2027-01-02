@@ -8,8 +8,8 @@ import type { GameState } from '../state/types';
 import { ruler } from './history';
 
 // A joint defence bloc needs a sponsor and at least two compatible allies.
-// Membership follows current agreements. Overlapping claims go to the largest bloc first.
-export function defenceBlocs(state: GameState) {
+// Membership follows current agreements. The player has priority, followed by the largest groups.
+export function defenceBlocs(state: GameState, proposedOpponent?: string) {
   const { player, treaties, globe } = state.diplomacy;
   const ties = new Map<string, string[]>();
   const blocked = new Set<string>();
@@ -28,6 +28,7 @@ export function defenceBlocs(state: GameState) {
   }
   for (const l of globe.links) add(l.from, l.to, l.kind);
   for (const t of treaties) add(t.parties[0], t.parties[1], t.type);
+  if (proposedOpponent) add(player, proposedOpponent, 'war');
   for (const w of state.military.wars) add(player, w.rival, 'war');
   const used = new Set<string>();
   const groups: string[][] = [];

@@ -60,6 +60,9 @@ it.each(['puppet', 'protectorate'] as const)('sets up a %s with distinct support
   expect(coalition(subject, 'CAN').home.allies.includes('ISL')).toBe(terms === 'protectorate');
   let after = settleOccupations(subject);
   expect(after.nation.treasury - subject.nation.treasury).toBe(terms === 'puppet' ? TRIBUTE : 0);
+  expect(after.economy.receipts.reparations - subject.economy.receipts.reparations).toBe(
+    terms === 'puppet' ? TRIBUTE : 0,
+  );
   for (let i = 0; i < 44; i++) after = settleOccupations(after);
   expect(after.diplomacy.timeline.map((e) => e.kind)).toEqual(['war', terms, 'civilWar', 'independence']);
   expect(after.nation.population).toBe(before.nation.population);
@@ -84,4 +87,24 @@ it('allows hostile countries beyond the original roster to initiate war after gr
     globalChallenges({ ...game, meta: { ...game.meta, options: { ...game.meta.options, noWars: true } } }).military
       .wars,
   ).toHaveLength(0);
+});
+it('previews the same bloc support that applies when a war starts', () => {
+  const game = newGame();
+  game.diplomacy.globe.links = ['CAN', 'USA'].map((to) => ({
+    from: 'JPN',
+    to,
+    kind: 'alliance',
+    since: 0,
+    until: 365,
+  }));
+  const allied = run(game, { type: 'SET_ALIGNMENT', country: 'JPN', kind: 'alliance' });
+  const preview = coalition(allied, 'USA');
+  const started = run(allied, { type: 'DECLARE_WAR', rival: 'USA' });
+  expect(preview).toEqual(coalition(started, 'USA'));
+  expect(preview.away.allies).toContain('CAN');
+});
+it('doubles resistance while a foreign ruler fights the player', () => {
+  const empire = takeControl(newGame(), 'USA', 'CAN', 'protectorate');
+  const started = run(empire, { type: 'DECLARE_WAR', rival: 'USA' });
+  expect(settleOccupations(started).military.rivals.CAN.resistance).toBe(19);
 });

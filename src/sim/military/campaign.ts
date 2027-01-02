@@ -2,6 +2,7 @@ import { RIVALS, SECTORS, type RivalId } from '../content/ids';
 import { RIVAL_CONTENT, WAR_COUNTRIES } from '../content/military';
 import { scenarioFor } from '../content/scenarios';
 import { adjustRelation, hasTreaty } from '../diplomacy/relations';
+import { receive } from '../finance/receipts';
 import { appendLog } from '../state/log';
 import type { GameState } from '../state/types';
 import { independence } from '../diplomacy/empires';
@@ -56,7 +57,7 @@ export function coalition(state: GameState, target: RivalId) {
   const theirs = globe.links
     .filter((l) => l.kind === 'alliance' && (l.from === target || l.to === target))
     .map((l) => (l.from === target ? l.to : l.from) as RivalId);
-  for (const group of defenceBlocs(state)) {
+  for (const group of defenceBlocs(state, target)) {
     if (group.includes(player))
       for (const member of group) if (!ours.includes(member as RivalId)) ours.push(member as RivalId);
     if (group.includes(target))
@@ -140,7 +141,8 @@ export function settleOccupations(state: GameState) {
     const rule = r.dominion?.rule ?? 'annex';
     const fighting = mine
       ? state.military.wars.length > 0
-      : state.diplomacy.globe.links.some((l) => l.kind === 'war' && (l.from === owner || l.to === owner));
+      : state.military.wars.some((w) => w.rival === owner) ||
+        state.diplomacy.globe.links.some((l) => l.kind === 'war' && (l.from === owner || l.to === owner));
     const old = resistanceOf(state, id);
     const rise = rule === 'protectorate' ? 2 : rule === 'puppet' ? 4 : 3;
     const resistance = Math.min(100, old + rise * (fighting ? 2 : 1));
@@ -163,8 +165,7 @@ export function settleOccupations(state: GameState) {
     if (!mine) continue;
     if (resistance >= 75)
       next = { ...next, military: { ...next.military, readiness: Math.max(0, next.military.readiness - 2) } };
-    else if (rule === 'puppet')
-      next = { ...next, nation: { ...next.nation, treasury: next.nation.treasury + TRIBUTE } };
+    else if (rule === 'puppet') next = receive(next, 'reparations', TRIBUTE);
   }
   return next;
 }

@@ -40,6 +40,16 @@ export function Timeline({
     }, 1350);
     return () => clearTimeout(timer);
   }, [playing, position, events.length, seek]);
+  useEffect(
+    () =>
+      gameStore.subscribe(({ speed }) => {
+        if (speed && index !== null) {
+          play(false);
+          seek(null);
+        }
+      }),
+    [index, seek],
+  );
   const jump = (value: number | null) => {
     play(false);
     if (value !== null) gameStore.getState().setSpeed(0);
