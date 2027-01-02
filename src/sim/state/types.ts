@@ -29,7 +29,7 @@ import type { Modifier } from '../engine/modifiers';
 import type { RngState } from '../engine/rng';
 
 /** Bump when GameState changes shape, and register a migration in save/migrations.ts. */
-export const SCHEMA_VERSION = 23;
+export const SCHEMA_VERSION = 24;
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -570,6 +570,7 @@ export interface DailyReport {
 export type WarStatus = 'active' | 'terms';
 
 export interface War {
+  battle: import('../military/operations').Battle | null;
   id: string;
   rival: RivalId;
   declaredBy: 'india' | 'rival';

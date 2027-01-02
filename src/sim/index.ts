@@ -538,3 +538,14 @@ export {
 } from './market/policy';
 export { reserves } from './content/deposits';
 export { negotiatedPrice, concessionLimit } from './market/trade';
+export {
+  mission,
+  hosts,
+  sectorFactor,
+  GENERALS,
+  FLEETS,
+  ORDER_COST,
+  orderProblem,
+  type Order,
+  type Battle,
+} from './military/operations';

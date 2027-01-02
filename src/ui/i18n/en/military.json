@@ -293,5 +293,62 @@
     },
     "standDown": "Stand down",
     "confirmStrike": "Confirm the strike"
+  },
+  "battlefield": {
+    "title": "Battlefield",
+    "auto": "Automatic command",
+    "home": "Home",
+    "contact": "Front line",
+    "away": "Opponent",
+    "choose": "Select {{front}}",
+    "line_one": "{{count}} group · {{progress}}",
+    "line_other": "{{count}} groups · {{progress}}",
+    "factor": "{{value}}% field power",
+    "manual": "Select a sector to inspect its position. Appoint a general to manage this campaign until peace. Direct command starts with 20 supplies. Resupply regularly or troops lose effectiveness.",
+    "generals": {
+      "marshal": "Field marshal",
+      "quartermaster": "Quartermaster general",
+      "warden": "Defence chief"
+    },
+    "perks": {
+      "marshal": "Units move in one day. Supplied forces gain 6% power.",
+      "quartermaster": "Uses 25% fewer supplies and shortens convoy trips by one day.",
+      "warden": "Supplied forces suffer 18% fewer losses."
+    },
+    "days": "Supplies {{value}} / 60 · −{{rate}} daily",
+    "airLevel": "Air superiority {{value}}%",
+    "cost": "Extra {{cost}} per day",
+    "empty": "Supply line exhausted. Field power falls to 73% and missile defence is offline.",
+    "groups": "Troops",
+    "logistics": "Supply lines",
+    "support": "Air & sea",
+    "depot": "Depot",
+    "moveNote": "Select a sector above, then send a group to {{front}}. Groups contribute only after arrival. Recall a deployed group to the depot.",
+    "group": "Group {{number}} · {{front}}",
+    "recall": "Recall",
+    "deploy": "Deploy",
+    "travel_one": "Arrives in 1 day",
+    "travel_other": "Arrives in {{count}} days",
+    "reserve": "Mobilise reserves · +2 groups · −1 approval · {{cost}} + ₹50 cr/day",
+    "draft": "Conscript · +4 groups · −5 approval · {{cost}} + ₹100 cr/day",
+    "called": "Mobilised · {{count}} groups in service",
+    "landing": "Amphibious landing · {{cost}}",
+    "landNote": "One landing per campaign. Spend 8 supplies for 12 points of coastal progress.",
+    "convoyNote": "National fuel stock {{fuel}} Mt. Each convoy moves 24 supplies in {{days}} days. Only one convoy can travel at a time.",
+    "convoy": "Send convoy · 1 Mt fuel · {{cost}}",
+    "baseNote": "Open a base with a supporting treaty ally for {{cost}} plus ₹30 cr/day. Convoys arrive two days sooner. The base closes when support ends or peace returns.",
+    "noHost": "No eligible allied host.",
+    "open": "Open base in {{name}}",
+    "close": "Close base in {{name}}",
+    "air": "Air patrol",
+    "shield": "Missile defence",
+    "airNote": "Available forces include {{fighters}} fighter formations and {{batteries}} defence batteries. Patrols improve sector power for 1 supply and ₹45 cr/day. Defence costs ₹25 cr/day and intercepts weekly attacks while supplied.",
+    "strikes": "{{intercepted}} intercepted · {{hits}} depot hits",
+    "fleets": {
+      "port": "In port",
+      "escort": "Escort fleet",
+      "carrier": "Carrier group"
+    },
+    "fleetNote": "{{frigates}} frigates · {{carriers}} carriers. Coastal campaigns can use escorts for faster convoys and 6% coastal power (₹30 cr/day). A carrier group adds air support and 18% coastal power (1 supply and ₹80 cr/day)."
   }
 }
