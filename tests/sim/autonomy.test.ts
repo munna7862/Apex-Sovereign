@@ -8,7 +8,11 @@ import { deepFreeze, newGame } from '../helpers';
 it('runs all foreign countries and preserves their decisions after reload', () => {
   const game = advanceDays(newGame({ country: 'JPN' }), 365);
   const { nations, links } = game.diplomacy.globe;
-  expect(Object.keys(nations)).toHaveLength(205);
+  const subjects = Object.entries(game.military.rivals)
+    .filter(([, r]) => r.annexed)
+    .map(([id]) => id);
+  expect(new Set([...Object.keys(nations), ...subjects])).toEqual(new Set(Object.keys(game.diplomacy.countries)));
+  for (const id of subjects) expect(nations[id]).toBeUndefined();
   expect(nations.JPN).toBeUndefined();
   expect(nations.IND?.economy).not.toBe(1);
   expect(links.length).toBeGreaterThan(0);

@@ -17,6 +17,7 @@ export function openingDiplomacy(player = 'IND'): DiplomacyState {
   }
   return {
     player,
+    timeline: [],
     globe: { nations: {}, links: [], news: [] },
     countries,
     treaties: [],

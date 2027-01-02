@@ -1,3 +1,5 @@
+import { mediate } from '../diplomacy/empires';
+import { ruler } from '../diplomacy/history';
 import { administer, RELIEF_COST, resistanceOf } from '../military/campaign';
 import { IDEOLOGY_CONTENT, STRATEGY_CONTENT } from '../content';
 import { EVENT_CONTENT } from '../content/events';
@@ -198,6 +200,7 @@ export type Command =
   | { type: 'LAUNCH_INTEL_OP'; kind: IntelKind; target: RivalId | null }
   | { type: 'ADMINISTER'; rival: RivalId; action: 'relief' | 'release' }
   | { type: 'DECLARE_WAR'; rival: RivalId }
+  | { type: 'CONFERENCE'; from: string; to: string }
   | { type: 'SUE_FOR_PEACE'; warId: string }
   | { type: 'ACCEPT_CEASEFIRE'; warId: string }
   | { type: 'SETTLE_WAR'; warId: string; terms: PeaceTerms }
@@ -523,8 +526,17 @@ export function dispatch(state: GameState, command: Command): CommandResult {
       const problem = validateIntelOp(state, command.kind, command.target);
       return problem ? fail(state, problem) : ok(launchIntelOp(state, command.kind, command.target));
     }
+    case 'CONFERENCE': {
+      if (gameOver) return fail(state, 'The game is over.');
+      const next = mediate(state, command.from, command.to);
+      return next ? ok(next) : fail(state, 'This conference is unavailable.');
+    }
     case 'ADMINISTER': {
-      if (gameOver || !state.military.rivals[command.rival]?.annexed)
+      if (
+        gameOver ||
+        !state.military.rivals[command.rival]?.annexed ||
+        ruler(state, command.rival) !== state.diplomacy.player
+      )
         return fail(state, 'No occupied territory to administer.');
       if (command.action !== 'relief' && command.action !== 'release') return fail(state, 'Unknown occupation policy.');
       if (
@@ -551,7 +563,8 @@ export function dispatch(state: GameState, command: Command): CommandResult {
     }
     case 'SETTLE_WAR': {
       if (gameOver) return fail(state, 'The game is over.');
-      if (!['annex', 'reparations', 'whitePeace'].includes(command.terms)) return fail(state, 'Unknown peace terms.');
+      if (!['annex', 'puppet', 'protectorate', 'reparations', 'whitePeace'].includes(command.terms))
+        return fail(state, 'Unknown peace terms.');
       const problem = validateWarAction(state, command.warId, 'settle');
       return problem ? fail(state, problem) : ok(settleWar(state, command.warId, command.terms));
     }

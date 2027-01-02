@@ -3,8 +3,10 @@ import type { Rng } from '../engine/rng';
 import { clamp } from '../security/unrest';
 import { appendLog } from '../state/log';
 import type { CountryState, GameState } from '../state/types';
+import { settleEmpires } from './empires';
+import { remember } from './history';
 import { advanceWorld } from './autonomy';
-import { runFocusAi } from './ai';
+import { globalChallenges, runFocusAi } from './ai';
 import {
   EMBASSY,
   INCIDENT_DECAY,
@@ -111,7 +113,11 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
   next = { ...next, diplomacy: { ...next.diplomacy, countries } };
 
   // Settle foreign output before sizing this month's offers.
-  next = advanceWorld(next);
+  next = advanceWorld(settleEmpires(next));
+  for (const link of next.diplomacy.globe.news) {
+    if (link.since === tick && (link.kind === 'war' || link.kind === 'peace'))
+      next = remember(next, link.kind, link.from, link.to);
+  }
   // Recon finishes in the daily phase, before the first-of-month defence update.
   // Refresh only today's reports so older intelligence stays stale.
   for (const id of WAR_COUNTRIES) {
@@ -122,7 +128,7 @@ export function settleDiplomacy(state: GameState, rng: Rng): GameState {
       next = patchRival(next, id, { sighting: { ...sighting, strength: ready.strength } });
   }
   // The focus nations decide how to approach the player.
-  next = runFocusAi(next, rng);
+  next = globalChallenges(runFocusAi(next, rng));
 
   // The others only drift and have the odd incident.
   const notable: { id: string; worse: boolean }[] = [];

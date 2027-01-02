@@ -154,7 +154,7 @@
     "away": "Opposing support (+{{bonus}}%) · {{countries}}",
     "occupation": "Occupied territories",
     "resistance": "{{name}} · {{value}}% resistance",
-    "cost": "Resistance rises by 3 points a month, or 6 during war. At 100% the territory regains independence.",
+    "cost": "War doubles monthly resistance. At 75% a civil war begins. At 100% the territory regains independence.",
     "relief": "Fund relief (−25 points) · {{cost}}",
     "release": "Grant independence to {{name}}",
     "return": "The territory will recover its share of national output and population. Existing sanctions will continue.",

@@ -126,7 +126,7 @@
       },
       "finance": {
         "title": "Money by the day",
-        "body": "The top bar shows the treasury and how much it changes each day this month. The Finance screen breaks it down: each department's cost per day (its allocation plus the upkeep of what it runs), salaries and pensions, interest, and every source of revenue. The figures are this month's settlement divided by its days, so they always agree. One-off receipts (licence fees, Trade Market sales, state plants sold, refunds on cancelled projects, windfalls and war reparations) go straight into the treasury and are listed separately, for this month so far and for last month."
+        "body": "The top bar shows the treasury and how much it changes each day this month. The Finance screen breaks it down: each department's cost per day (its allocation plus the upkeep of what it runs), salaries and pensions, interest, and every source of revenue. The figures are this month's settlement divided by its days, so they always agree. One-off receipts (licence fees, Trade Market sales, state plants sold, refunds on cancelled projects, windfalls, tribute and war reparations) go straight into the treasury and are listed separately, for this month so far and for last month."
       },
       "loans": {
         "title": "Loans",
@@ -190,7 +190,7 @@
       },
       "war": {
         "title": "War",
-        "body": "Choose an opponent under Military → War. {{nation}} can fight two wars at once. Available allies support the fronts. Shared allies stay neutral. Victory lets you take reparations, agree to peace or annex the country. Check World → Control for occupied territories. Fund relief to slow resistance or restore independence. At 100% resistance, a territory breaks away."
+        "body": "Choose an opponent under Military → War. {{nation}} can fight two wars at once. Available allies support the fronts. Shared allies stay neutral. Victory lets you take reparations, agree to peace, annex the country, install a puppet government for tribute or establish a protectorate for military support. At 75% resistance, a separatist uprising suspends support and costs readiness. Check World → Control for occupied territories. Fund relief to slow resistance or restore independence. At 100% resistance, a territory breaks away."
       },
       "nuclear": {
         "title": "Nuclear programme",

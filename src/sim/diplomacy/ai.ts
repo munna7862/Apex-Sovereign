@@ -1,8 +1,9 @@
 import type { CountryId, SectorId } from '../content/ids';
-import { RIVALS } from '../content/ids';
+import { RIVALS, type RivalId } from '../content/ids';
+import { WAR_COUNTRIES } from '../content/military';
 import { COUNTRY_CONTENT, focusCountries, nearby, type CountryContent } from '../content/world';
 import { groupIndian } from '../engine/numberFormat';
-import type { Rng } from '../engine/rng';
+import { Rng, seedRng } from '../engine/rng';
 import { declarationChance } from '../military/rivals';
 import { MAX_WARS, startWar } from '../military/war';
 import { clamp } from '../security/unrest';
@@ -243,4 +244,26 @@ export function runFocusAi(state: GameState, rng: Rng): GameState {
     if (acted) next = performAction(next, id, action, rng);
   }
   return { ...next, diplomacy: { ...next.diplomacy, ai } };
+}
+
+/** Outside the authored invasion roster, active enemies and exceptionally hostile governments
+ * may attack after the same grace period. Dedicated rolls leave the domestic stream untouched. */
+export function globalChallenges(state: GameState) {
+  if (state.meta.options.noWars || state.military.wars.length >= MAX_WARS) return state;
+  const rng = new Rng(seedRng(state.meta.seed ^ Math.imul(state.clock.tick, 0x51ed270b)));
+  let challenger: RivalId | undefined;
+  let best = 0;
+  for (const id of WAR_COUNTRIES) {
+    const roll = rng.next();
+    if (id === state.diplomacy.player || (RIVALS as readonly string[]).includes(id) || isAnnexed(state, id)) continue;
+    const relation = countryState(state, id).relation;
+    if (relation > -55 && !hasTreaty(state, id, 'enemy')) continue;
+    if (state.diplomacy.globe.links.some((l) => l.kind === 'war' && (l.from === id || l.to === id))) continue;
+    const chance = Math.min(0.18, 4 * declarationChance(state, id));
+    if (chance - roll > best) {
+      best = chance - roll;
+      challenger = id;
+    }
+  }
+  return challenger ? startWar(state, challenger, 'rival') : state;
 }

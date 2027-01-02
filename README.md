@@ -16,7 +16,13 @@ The Economy screen converts GDP, debt and income to local currency at a fixed sc
 
 After the first monthly settlement, open **World** and look below the map for the **World bulletin**. Select a country in a report to see its priority, economy and defence indices, and current foreign agreements. The **Active wars** filter lists wars between foreign governments. The War overlay also shows these conflicts.
 
-Foreign governments choose local or distant partners, negotiate trade and alliances, declare rivalries and impose sanctions. A hostile pair can escalate after 60 days. Wars cost both sides output and military capacity, increase world tension and end in a year-long truce. **No wars** prevents escalation. Foreign conflicts use national indices and leave territory and the player's military fronts unchanged.
+Foreign governments choose local or distant partners, negotiate trade and alliances, declare rivalries and impose sanctions. A hostile pair can escalate after 60 days. Wars cost both sides output and military capacity, increase world tension and can end in conquest or a one-year truce. Hostile governments can also declare war on you. **No wars** prevents escalation.
+
+### Empires and world history
+
+Open **World → Control** to see which governments rule each country. The map changes control of whole countries along existing boundaries. Defeating an empire frees its dependencies. Use **Play history** or drag the slider to replay changes across the last 180 recorded events. Playback pauses the game. Earlier compatible saves start recording from their existing map.
+
+Below the map, **Superpowers** ranks independent governments by output, military strength, territories and defence partners. **Defence blocs** form automatically when a sponsor has two compatible allies. **Peace conference** lets you spend ₹4,000 crore to secure a one-year truce between two foreign governments if you are at peace with both. You gain 3 reputation and world tension falls by 4.
 
 An expanding economy increases the size of contracts a country can accept. Your alliances, enemies, reputation and power affect how foreign countries align. Earlier compatible saves begin these monthly decisions after loading.
 
@@ -24,7 +30,7 @@ An expanding economy increases the size of contracts a country can accept. Your 
 
 Under **Military → War**, choose any foreign country from the selector. The original five campaigns keep their authored fronts. Other opponents have ground and air fronts, plus a naval front for coastal countries. Use the same selector in intelligence operations for recon. Global rankings use public estimates. Allies contribute up to 15% each and 40% in total to combat strength. Shared allies and allies already at war stay out.
 
-When a country capitulates, choose reparations, white peace or annexation. **World → Control** shows your territory. Annexation transfers a balanced share of GDP and population and brings sanctions. Occupation begins at 35% resistance, rising by 3 points per month at peace or 6 at war. Relief costs ₹2,500 crore for a reduction of 25 points. At 100% the territory regains independence. You can also grant independence from its map panel or the War tab. Independence reverses territorial gains and leaves existing sanctions in place.
+When a country capitulates, choose reparations, white peace, annexation, a puppet government or a protectorate. Puppets pay ₹600 crore a month and protectorates contribute military support. Both keep their GDP and population. At 75% resistance a separatist uprising suspends support and drains readiness. This models civil war within a dependency without splitting it into provinces. Annexation transfers a balanced share of GDP and population and brings sanctions. Annexation begins at 35% resistance, rising by 3 points per month at peace or 6 at war. Relief costs ₹2,500 crore for a reduction of 25 points. At 100% the territory regains independence. You can also grant independence from its map panel or the War tab. Independence reverses territorial gains and leaves existing sanctions in place.
 
 Open **World**, select another country and use **Diplomatic stance**.
 
@@ -34,7 +40,7 @@ Open **World**, select another country and use **Diplomatic stance**.
 
 ## Status
 
-- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v21; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
+- **v2.0.0, Hands-on Governance** (Phase 8, Sprints 8.1-8.10): the first release with downloadable builds. It replaces the cabinet with departments that have star-rated services, and adds construction, an energy grid, industry, a trade market, an armoury, police and internal affairs, loans, a daily treasury and an advisor. Save schema is at v22; saves from 1.0 cannot be continued. See [CHANGELOG.md](CHANGELOG.md).
 - **Phase 7**: Sprint 7.1, the **Android app** (Capacitor), is in progress; CI builds a debug APK on every pull request. The rest of the backlog (Parliament, states, Hindi, Steam) is re-ranked after launch.
 - **v1.0.0** (tagged 2026-10-11, Phases 1-6) was never published as builds: its release run stopped on a determinism test recorded on Windows only. Installers come from the [Releases page](https://github.com/munna7862/Power/releases) from v2.0.0 on, or build them locally with `npm run dist` (see below).
 
