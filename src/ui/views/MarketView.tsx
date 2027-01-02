@@ -139,8 +139,12 @@ function GoodCard({ game, good }: { game: GameState; good: GoodId }) {
   const { dispatch } = gameStore.getState();
   const c = GOOD_CONTENT[good];
   const [quantity, setQuantity] = useState(() => Math.max(1, Math.round(surplus(game, good) * 100) / 100 || 1));
-  const buyer = quotes(game, good, 'sell')[0];
-  const seller = quotes(game, good, 'buy')[0];
+  const bestQuote = (side: TradeSide) => {
+    const offers = quotes(game, good, side);
+    return offers.find((q) => q.capacity + 1e-9 >= quantity) ?? offers[0];
+  };
+  const buyer = bestQuote('sell');
+  const seller = bestQuote('buy');
   const price = game.market.prices[good];
   const name = c.name.toLowerCase();
   const sellValue = buyer ? formatCrore(quantity * buyer.price) : '';

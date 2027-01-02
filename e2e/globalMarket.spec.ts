@@ -25,3 +25,15 @@ test('extract oil, negotiate through a union and sanction a supplier', async ({ 
   await panel.getByRole('button', { name: 'Lift sanctions' }).click();
   await expect(panel.getByRole('button', { name: 'Impose sanctions' })).toBeVisible();
 });
+
+test('offers a supplier with enough capacity for the order', async ({ page }) => {
+  await openFresh(page);
+  await startGame(page, 'Ari', 'Easy', { country: 'DEU' });
+  await openView(page, 'Trade Market');
+  const card = page.getByTestId('good-textiles');
+  await card.getByRole('spinbutton').first().fill('1');
+  const buy = card.getByRole('button', { name: /^Buy 1 / });
+  await expect(buy).toBeEnabled();
+  await buy.click();
+  await expect(card).toContainText('surplus 1');
+});

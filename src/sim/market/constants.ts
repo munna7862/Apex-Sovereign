@@ -13,7 +13,8 @@ export const SPREAD = {
   reputation: -0.0004,
   /** A partner strong in the good's sector: −this when India buys, +this when India sells. */
   strength: 0.03,
-  min: 0,
+  // One full-capacity purchase can move spot by at most 0.5%. Keep resale below cost.
+  min: 0.005,
   max: 0.3,
 } as const;
 

@@ -1,7 +1,7 @@
 import { GOOD_CONTENT } from '../content/goods';
 import { GOODS, type CountryId, type GoodId } from '../content/ids';
 import { COUNTRY_CONTENT } from '../content/world';
-import { adjustRelation, relationOf } from '../diplomacy/relations';
+import { adjustRelation, relationOf, sanctionsIndia } from '../diplomacy/relations';
 import { signTreaty } from '../diplomacy/treaties';
 import { groupIndian } from '../engine/numberFormat';
 import type { Rng } from '../engine/rng';
@@ -146,6 +146,7 @@ export function surplusPlan(state: GameState): { good: GoodId; partner: CountryI
   for (const good of GOODS) {
     if (state.market.controls[good].ban === 'export') continue;
     let left = surplus(state, good);
+    if (left <= 1e-9) continue;
     for (const q of quotes(state, good, 'sell')) {
       if (left <= 1e-9) break;
       const quantity = Math.min(left, q.capacity);
@@ -333,6 +334,8 @@ export function deliverContracts(state: GameState): GameState {
     const { good, side, quantity, price } = t.terms;
     if (!good || !side || !quantity || price === undefined) continue;
     const partner = t.parties[0] === state.diplomacy.player ? t.parties[1] : t.parties[0];
+    // Legacy saves can have contracts that predate an incoming embargo.
+    if (sanctionsIndia(state, partner)) continue;
     let delivered = 0;
     let value = 0;
     if (side === 'sell') {
@@ -366,7 +369,7 @@ export function deliverContracts(state: GameState): GameState {
   return next;
 }
 
-/** Monthly: world prices drift back toward their base with some noise (one draw per good), and capacities reset. */
+/** Monthly: world prices converge on supply-adjusted quotes with some noise (one draw per good), and capacities reset. */
 export function settleMarket(state: GameState, rng: Rng): GameState {
   state = settleWorldMarket(state);
   const { supply, demand, fx } = state.market.world;
@@ -377,10 +380,7 @@ export function settleMarket(state: GameState, rng: Rng): GameState {
     const target = (base * fx * demand[g]) / supply[g];
     prices[g] = Math.max(
       base * PRICE_FLOOR,
-      Math.min(
-        base * PRICE_CEILING,
-        (prices[g] + (target - prices[g]) * (state.market.world.crisis ? 0.28 : PRICE_REVERSION)) * (1 + noise),
-      ),
+      Math.min(base * PRICE_CEILING, (prices[g] + (target - prices[g]) * PRICE_REVERSION) * (1 + noise)),
     );
   }
   return { ...state, market: { ...state.market, prices, volumes: {} } };

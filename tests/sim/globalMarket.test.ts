@@ -1,3 +1,6 @@
+import { performAction } from '../../src/sim/diplomacy/ai';
+import { Rng, seedRng } from '../../src/sim/engine/rng';
+import { deliverContracts } from '../../src/sim/market/trade';
 import { expect, it } from 'vitest';
 import {
   advanceDays,
@@ -121,4 +124,34 @@ it('delays military assembly when critical inputs run short', () => {
     industry: { ...s.industry, last: { ...s.industry.last, shortage: { ...s.industry.last.shortage, steel: 1 } } },
   };
   expect(completeProduction(short).military.queue[0]!.endsTick).toBe(s.military.queue[0]!.endsTick + 7);
+});
+
+it('cancels a negotiated contract and union membership when the supplier imposes sanctions', () => {
+  const union = act(newGame(), { type: 'UNION', country: 'JPN', join: true });
+  const signed = act(union, {
+    type: 'SIGN_SUPPLY_CONTRACT',
+    good: 'steel',
+    partner: 'JPN',
+    side: 'buy',
+    years: 2,
+    quantity: 1,
+    concession: 2,
+  });
+  const embargo = performAction(signed, 'JPN', 'sanction', new Rng(seedRng(1)));
+  expect(embargo.market.world.union).toEqual([]);
+  expect(embargo.diplomacy.treaties.some((t) => t.terms.good === 'steel')).toBe(false);
+  const after = deliverContracts(embargo);
+  expect(after.industry.stocks.steel).toBe(signed.industry.stocks.steel);
+  expect(after.nation.treasury).toBe(signed.nation.treasury);
+});
+it('does not pay a profit for buying and immediately reselling fuel to a union member', () => {
+  const embassy = act(newGame(), { type: 'OPEN_EMBASSY', country: 'LKA' });
+  const aid = act(embassy, { type: 'SEND_AID', country: 'LKA', size: 'large' });
+  const ally = act(aid, { type: 'SET_ALIGNMENT', country: 'LKA', kind: 'alliance' });
+  const union = act(ally, { type: 'UNION', country: 'LKA', join: true });
+  const order = { good: 'fuel', quantity: 11.375, partner: 'LKA' } as const;
+  const bought = act(union, { type: 'BUY_GOODS', ...order });
+  const sold = act(bought, { type: 'SELL_GOODS', ...order });
+  expect(sold.nation.treasury).toBeLessThanOrEqual(union.nation.treasury);
+  expect(sold.industry.stocks.fuel).toBeCloseTo(union.industry.stocks.fuel);
 });

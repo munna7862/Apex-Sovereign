@@ -81,7 +81,7 @@ export function settleWorldMarket(s: GameState): GameState {
     demand = marketIndex();
   for (const { g, weights } of exporters) {
     const oil = g === 'crudeOil' || g === 'fuel';
-    supply[g] = weights.reduce((n, v, i) => n + v * output[i]!, 0) * (oil && crisis === 'oil' ? 0.55 : 1);
+    supply[g] = weights.reduce((n, v, i) => n + v * output[i]!, 0) * (oil && crisis === 'oil' ? 0.65 : 1);
     demand[g] =
       spending *
       (crisis === 'recession' ? 0.78 : crisis === 'bank' ? 0.9 : 1) *
