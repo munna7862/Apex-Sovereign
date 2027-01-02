@@ -1,3 +1,4 @@
+import { openingService } from '../military/serviceState';
 import { openingMilitary } from '../military/opening';
 import { openingEnergy } from '../energy/grid';
 import { openingIndustry, openingMarket } from '../industry/flows';
@@ -106,6 +107,10 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     return { ...v15, schemaVersion: 16, market: { ...v15.market, deliveries: {} } };
   },
   // Add global profiles without replacing existing military losses, sightings or annexations.
+  24: (state) => {
+    const old = state as { military: object };
+    return { ...old, schemaVersion: 25, military: { ...old.military, service: openingService() } };
+  },
   23: (state) => {
     const old = state as { military: { wars: object[] } };
     return {

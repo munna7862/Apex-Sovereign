@@ -1,3 +1,4 @@
+import { serviceSchema } from '../military/serviceState';
 import { ROUTE_LENGTH, GENERALS, FLEETS, CALL_UPS, groupsFor } from '../military/operations';
 import { WAR_COUNTRIES, RIVAL_CONTENT } from '../content/military';
 import { RESOURCES } from '../content/ids';
@@ -206,6 +207,7 @@ const war = z.object({
 });
 
 const military = z.object({
+  service: serviceSchema,
   forces: keyed(UNITS, z.number().int().min(0)),
   readiness: score,
   morale: score,
@@ -586,6 +588,16 @@ const savedState = z.object({
 });
 export const gameStateSchema = savedState.refine(
   ({ diplomacy: d, military: m, clock }) =>
+    m.service.officers.every((o) =>
+      [o.held, o.post?.target].every((id) => !id || (id !== d.player && !m.rivals[id].annexed)),
+    ) &&
+    m.service.pacts.every(
+      (p) => p.target !== p.ally && [p.ally, p.target].every((id) => id !== d.player && !m.rivals[id].annexed),
+    ) &&
+    [...m.service.prisoners, ...m.service.doubles.map((t) => t.target)].every(
+      (id) => id !== d.player && !m.rivals[id].annexed,
+    ) &&
+    m.service.reports.every((r) => r.tick <= clock.tick && r.target !== d.player) &&
     d.timeline.every((e, i) => e.from !== e.to && e.tick <= clock.tick && e.tick >= (d.timeline[i - 1]?.tick ?? 0)) &&
     WAR_COUNTRIES.every((id) => {
       const r = m.rivals[id];

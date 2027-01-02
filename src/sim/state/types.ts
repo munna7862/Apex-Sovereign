@@ -29,7 +29,7 @@ import type { Modifier } from '../engine/modifiers';
 import type { RngState } from '../engine/rng';
 
 /** Bump when GameState changes shape, and register a migration in save/migrations.ts. */
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 25;
 
 export const DIFFICULTIES = ['easy', 'normal', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
@@ -630,6 +630,7 @@ export interface MilitaryState {
   /** Counter-intelligence cover for India, 0–100. Rises while a counter-intelligence operation runs. */
   counterIntel: number;
   intelOps: IntelOp[];
+  service: import('../military/serviceState').Service;
   /** Funding of the forces against their upkeep last month (1 = exactly covered). */
   fundingRatio: number;
   rivals: Record<RivalId, RivalState>;

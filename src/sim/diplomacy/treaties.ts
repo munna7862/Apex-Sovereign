@@ -414,6 +414,13 @@ export function endTreaty(state: GameState, treatyId: string): GameState {
     modifiers: state.modifiers.filter((m) => m.source !== `treaty-${treatyId}`),
   };
   const partner = partnerOf(t, state.diplomacy.player);
+  if (t.type === 'alliance' && next.military.service.pacts.some((p) => p.ally === partner)) {
+    const service = next.military.service;
+    next = {
+      ...next,
+      military: { ...next.military, service: { ...service, pacts: service.pacts.filter((p) => p.ally !== partner) } },
+    };
+  }
   if (t.type === 'embassy') next = patchCountry(next, partner, { embassy: false });
   if (t.type === 'sanctions' && t.parties[0] === state.diplomacy.player)
     next = patchCountry(next, partner, { sanctioned: false });

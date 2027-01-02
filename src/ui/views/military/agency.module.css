@@ -1,0 +1,58 @@
+.summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.summary p,
+.card p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 4px 0;
+  color: var(--text-muted);
+}
+.selectors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 12px;
+}
+.selectors label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.selectors select {
+  width: 100%;
+  min-width: 0;
+}
+.card,
+.empty {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-top: 6px;
+  font-size: 14px;
+}
+.card {
+  border-inline-start: 3px solid var(--chakra);
+}
+.card[data-exposed='true'] {
+  border-inline-start-color: var(--danger);
+}
+.card button,
+.summary button {
+  white-space: normal;
+}
+.empty {
+  border-style: dashed;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.archive {
+  max-height: 340px;
+  overflow-y: auto;
+}

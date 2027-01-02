@@ -1,3 +1,4 @@
+import { stationBonus } from './serviceState';
 import { campaignForce } from './campaign';
 import { RIVAL_CONTENT } from '../content/military';
 import { INTEL_KINDS, type IntelKind, type RivalId } from '../content/ids';
@@ -37,7 +38,8 @@ export function opSuccessChance(state: GameState, kind: IntelKind, target: Rival
       0.3 * (funding - 1) +
       0.25 * ((directorCompetence(state) - 50) / 50) -
       0.35 * (rival.counterIntel / 100) -
-      INTEL_OPS[kind].difficulty,
+      INTEL_OPS[kind].difficulty +
+      (kind === 'recon' ? stationBonus(state, target) : 0),
     0.08,
     0.92,
   );

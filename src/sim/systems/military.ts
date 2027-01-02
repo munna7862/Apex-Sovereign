@@ -1,4 +1,5 @@
 import type { System } from '../engine/system';
+import { serviceDaily } from '../military/service';
 import { settleOccupations } from '../military/campaign';
 import { deterrenceTarget } from '../military/deterrence';
 import { completeDrills } from '../military/drills';
@@ -18,7 +19,7 @@ export const militaryDailySystem: System = {
   cadence: 'daily',
   run(state, { rng }) {
     if (state.status.kind === 'over') return state;
-    let next = completeProduction(state);
+    let next = completeProduction(serviceDaily(state));
     next = completeDrills(next, rng);
     next = resolveIntelOps(next, rng);
     return stepWars(next, rng);

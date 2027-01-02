@@ -1,3 +1,4 @@
+import { AgencyTab } from './military/AgencyTab';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -18,7 +19,7 @@ import { OpsTab } from './military/OpsTab';
 import { WarTab } from './military/WarTab';
 import styles from './views.module.css';
 
-const TABS = ['armoury', 'ops', 'war', 'nuclear'] as const;
+const TABS = ['armoury', 'ops', 'agency', 'war', 'nuclear'] as const;
 type TabId = (typeof TABS)[number];
 
 export function MilitaryView() {
@@ -109,6 +110,7 @@ export function MilitaryView() {
       <div role="tabpanel" id="mil-panel" aria-labelledby={`mil-tab-${tab}`}>
         {tab === 'armoury' && <ArmouryTab game={game} />}
         {tab === 'ops' && <OpsTab game={game} />}
+        {tab === 'agency' && <AgencyTab state={game} />}
         {tab === 'war' && <WarTab game={game} />}
         {tab === 'nuclear' && <NuclearTab game={game} />}
       </div>
